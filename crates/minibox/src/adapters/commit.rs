@@ -186,7 +186,7 @@ pub fn commit_upper_dir_to_image(
         "architecture": "amd64",
         "os": "linux",
         "author": config.author.clone(),
-        "history": config.message.as_ref().map(|message| vec![json!({"comment": message})]).unwrap_or_default(),
+        "history": config.message.as_ref().map_or_default(|message| vec![json!({"comment": message})]),
         "config": {
             "Env": config.env_overrides.clone(),
             "Cmd": config.cmd_override.clone().unwrap_or_default(),

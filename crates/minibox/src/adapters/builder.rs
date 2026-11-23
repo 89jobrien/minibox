@@ -219,14 +219,13 @@ fn string_array_field(config: &Value, field: &str) -> Vec<String> {
     image_config(config)
         .and_then(|object| object.get(field))
         .and_then(Value::as_array)
-        .map(|values| {
+        .map_or_default(|values| {
             values
                 .iter()
                 .filter_map(Value::as_str)
                 .map(str::to_string)
                 .collect()
         })
-        .unwrap_or_default()
 }
 
 fn string_field(config: &Value, field: &str) -> Option<String> {
@@ -511,8 +510,7 @@ fn create_workdir_snapshot(
 fn is_archive_path(path: &Path) -> bool {
     let name = path
         .file_name()
-        .map(|name| name.to_string_lossy().to_ascii_lowercase())
-        .unwrap_or_default();
+        .map_or_default(|name| name.to_string_lossy().to_ascii_lowercase());
     [
         ".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz", ".tar.xz", ".txz",
     ]

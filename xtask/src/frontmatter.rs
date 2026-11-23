@@ -167,10 +167,7 @@ pub fn validate_provenance_contract(fm: &str, _rel: &str) -> Vec<ContractViolati
             violations.push(ContractViolation::UndeclaredRegeneratedSource { key: key.clone() });
         }
         if !is_valid_sha(&value) {
-            violations.push(ContractViolation::MalformedRegeneratedValue {
-                key: key.clone(),
-                value: value.clone(),
-            });
+            violations.push(ContractViolation::MalformedRegeneratedValue { key, value });
         }
     }
 
