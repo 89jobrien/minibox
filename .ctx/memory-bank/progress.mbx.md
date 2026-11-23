@@ -135,6 +135,12 @@
 - `cargo xtask promote` — branch cascade (develop->staging->release->main)
 
 ## Recently completed
+- **Gate unblock, 2026-11-22** (`441ba738`, `d2bcc999`, `54e17203`, `e8d24d08`,
+  `5275798c`) — clippy `map_unwrap_or`/`redundant_clone` fixes across 8 files (rust
+  1.100); `mbx` CLI conformance tests moved to `assert_cmd::cargo_bin_cmd!` because
+  nextest 0.9.129 does not set `CARGO_BIN_EXE_*` at runtime and the new cargo layout has
+  no `deps/`; `.githooks/pre-commit` now skips `rust-gate-pre-commit.nu` when absent;
+  secret-scanner reads `.secret-allowlist` from the repo root.
 - **`mbx build` COPY/VM-bridging gap fixed on the smolvm adapter**
   (2026-10-15, uncommitted) — `COPY`/`ADD` wrote to minibox's host-side
   layer-snapshot mechanism, but RUN steps on smolvm execute inside a
@@ -391,6 +397,12 @@
     - documented in SECURITY_INVARIANTS.md as a consideration
 
 ## Known issues
+- **Commit hook chain is fragile on this machine** — a commit passes through the Claude
+  gate (`rust-commit-gate.sh`), `.githooks/pre-commit` (`cargo xtask pre-commit`, whose
+  agentlint demands a shebang on every file under `.claude/`), then the global
+  `~/.config/git/hooks/pre-commit` (obfsck scan of the staged diff, which does not read
+  `.secret-allowlist`; the file is excluded via the `SCAN_DIFF` pathspec instead).
+  `secret-scanner` still uses `grep -oP`, which BSD grep on macOS lacks.
 - **Self-hosted GHA runner is gone, not just offline** — the `Merge` workflow's
   self-hosted Linux-root jobs (`integration tests`, `e2e tests`, `cargo
   audit/deny/machete`, `cleanup (Linux)`, `protocol e2e (Linux)`) sit `pending`
