@@ -113,10 +113,10 @@
 
 ### CI pipeline
 
-- 15 GHA workflows covering CI/PR/merge, macOS, conformance, context snapshots,
-  stability and protocol gates, clippy review, nightly audits, promotion, releases,
-  package publishing, and issue summaries
-- Self-hosted runner on VPS for Linux-specific tests
+- 11 GHA workflows (`.github/workflows/`): ci, conformance, macos, merge, nightly, pages,
+  protocol-drift, publish-mbx, release, stability-gates, summary
+- No self-hosted runner is registered (see Known issues); Linux-root jobs in `merge.yml`
+  stay pending
 - Pre-commit/pre-push local gates via cargo xtask
 
 ### Developer tooling
