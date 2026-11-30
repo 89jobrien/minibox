@@ -140,6 +140,24 @@ fn split_image_tag(s: &str) -> (String, String) {
     }
 }
 
+/// Docker's default build-time `PATH`, used when a stage has no `PATH` of its
+/// own (e.g. `FROM scratch`). Without this, `ENV PATH="/opt/bin:${PATH}"`
+/// silently replaces the standard binary directories with an empty suffix.
+const DEFAULT_BUILD_PATH: &str = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
+
+fn resolve_variable<'a>(name: &str, variables: &'a BTreeMap<String, String>) -> &'a str {
+    variables.get(name).map_or_else(
+        || {
+            if name == "PATH" {
+                DEFAULT_BUILD_PATH
+            } else {
+                ""
+            }
+        },
+        String::as_str,
+    )
+}
+
 fn expand_variables(input: &str, variables: &BTreeMap<String, String>) -> String {
     let mut expanded = String::with_capacity(input.len());
     let mut chars = input.chars().peekable();
@@ -162,7 +180,7 @@ fn expand_variables(input: &str, variables: &BTreeMap<String, String>) -> String
                 name.push(next);
             }
             if closed {
-                expanded.push_str(variables.get(&name).map_or("", String::as_str));
+                expanded.push_str(resolve_variable(&name, variables));
             } else {
                 expanded.push_str("${");
                 expanded.push_str(&name);
@@ -182,7 +200,7 @@ fn expand_variables(input: &str, variables: &BTreeMap<String, String>) -> String
         if name.is_empty() {
             expanded.push('$');
         } else {
-            expanded.push_str(variables.get(&name).map_or("", String::as_str));
+            expanded.push_str(resolve_variable(&name, variables));
         }
     }
 
@@ -1991,5 +2009,34 @@ CMD ["serve"]
         let (img, tag) = split_image_tag("alpine");
         assert_eq!(img, "alpine");
         assert_eq!(tag, "latest");
+    }
+
+    #[test]
+    fn env_path_interpolation_uses_default_when_undefined() {
+        let variables = BTreeMap::new();
+        assert_eq!(
+            expand_variables("/root/.cargo/bin:${PATH}", &variables),
+            "/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+        );
+    }
+
+    #[tokio::test]
+    async fn env_path_interpolation_is_persisted_for_later_steps() {
+        let (_temp, store, result) = build_fixture(
+            "FROM scratch\nENV PATH=\"/root/.cargo/bin:${PATH}\"\nRUN echo ok\n",
+            &[],
+        )
+        .await;
+        result.expect("build with PATH interpolation");
+        let config: serde_json::Value = serde_json::from_slice(
+            &store
+                .load_config_blob_pub("example/native-stage", "latest")
+                .expect("read image config"),
+        )
+        .expect("parse image config");
+        assert_eq!(
+            config["config"]["Env"][0],
+            format!("PATH=/root/.cargo/bin:{DEFAULT_BUILD_PATH}")
+        );
     }
 }
