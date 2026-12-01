@@ -4,7 +4,7 @@ doctype: ARCHITECTURE
 project: mbx
 status: active
 created: 2026-05-06
-updated: 2026-11-06
+updated: 2026-12-01
 sources:
   - Cargo.toml
   - crates/minibox-domain
@@ -265,6 +265,12 @@ PushProgress, BuildOutput, Event, LogLine, UpdateProgress, WorkflowStepComplete
 
 `ContainerCreated` is deliberately non-terminal: an ephemeral run sends it, then
 `ContainerOutput` chunks, then a terminal `ContainerStopped`.
+
+Protocol evolution is guarded from three sides: protocol-shape tests in
+`crates/minibox-core/tests/protocol_evolution.rs`, the canonical
+`DaemonResponse::is_terminal()` classification in `protocol.rs`, and the
+`protocol-variants` xtask check for variants with no handler site. A new variant
+must be added to all three before `cargo xtask verify` can pass.
 
 ---
 

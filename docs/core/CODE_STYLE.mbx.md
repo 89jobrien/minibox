@@ -4,7 +4,7 @@ doctype: CODE_STYLE
 project: mbx
 status: active
 created: 2026-06-13
-updated: 2026-11-06
+updated: 2026-12-01
 sources:
   - crates/minibox-domain
   - crates/minibox-core
@@ -761,6 +761,8 @@ No fork/clone in async fn         → use tokio::task::spawn_blocking
 No unsafe without SAFETY comment  → document the invariant
 No direct path from user input    → call validate_layer_path() first
 No env::set_var in parallel tests → use static Mutex<()> guard
+No map_or(false, ...)             → use is_some_and for boolean checks
+No redundant clone                → borrow, or use clone_from for owned replacement
 No new protocol field without     → #[serde(default)]
   backward compat
 New adapter? Update composition   → miniboxd/src/main.rs (all suites)

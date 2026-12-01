@@ -4,7 +4,7 @@ doctype: CRATE_INVENTORY
 project: mbx
 status: active
 created: 2026-05-06
-updated: 2026-11-06
+updated: 2026-12-01
 sources:
   - Cargo.toml
   - crates/minibox-domain
@@ -295,8 +295,12 @@ cas-add, cas-check.
 turmoil, shuttle, property, quickcheck, integration, e2e, system-suite,
 sandbox, gke-profile, gke-adapter), `check <target>` (stale-names,
 protocol-drift, protocol-sites, protocol-variants, adapter-coverage, no-unwrap, repo-clean),
-`docs <action>` (audit, lint, update-date, sync-adapters), `info <target>` (metrics,
+`docs <action>` (audit, audit `--stale`, lint, update-date, sync-adapters), `info <target>` (metrics,
 context, changes), `capabilities verify`.
+
+`docs audit --stale` prints the git-derived freshness report as JSON on stdout
+and exits non-zero while any living doc is stale. It is the machine-readable
+source used by the docs skill; stamp-only doc commits do not count as fresh.
 
 The tree currently contains 102 tracked `.rs` files directly under `crates/*/tests/` (106 including nested modules); use grouped
 commands such as `cargo xtask test unit` rather than the deprecated `test-unit` aliases.

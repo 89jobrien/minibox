@@ -4,7 +4,7 @@ doctype: ABOUT
 project: mbx
 status: active
 created: 2026-03-15
-updated: 2026-11-06
+updated: 2026-12-01
 sources:
   - Cargo.toml
   - crates/minibox-domain
@@ -255,16 +255,16 @@ Issues and PRs are welcome. A few things to know before contributing:
 
 ## Roadmap
 
-| Feature                | Status                                |
-| ---------------------- | ------------------------------------- |
-| Bridge networking      | Experimental                          |
-| OCI push/commit/build  | Experimental                          |
-| macOS VZ.framework     | Restored behind `vz`; boot blocked    |
-| Seccomp / capabilities | Planned                               |
-| Rootless support       | Planned                               |
-| Port forwarding / DNS  | Implemented for native bridge mode    |
-| Windows (WSL2)         | Planned                               |
-| MCP control surface    | MCP stdio server implemented          |
+| Feature                | Status                                                                 |
+| ---------------------- | ---------------------------------------------------------------------- |
+| Bridge networking      | Experimental                                                           |
+| OCI push/commit/build  | Experimental                                                           |
+| macOS VZ.framework     | Restored behind `vz`; boots via EFI path (experimental, not yet fully verified) |
+| Seccomp / capabilities | Planned                                                                |
+| Rootless support       | Planned                                                                |
+| Port forwarding / DNS  | Implemented for native bridge mode                                     |
+| Windows (WSL2)         | Planned                                                                |
+| MCP control surface    | MCP stdio server implemented                                           |
 
 Full details: [`ROADMAP`](ROADMAP.mbx.md).
 

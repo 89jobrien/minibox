@@ -4,7 +4,7 @@ doctype: CRATE_TIERS
 project: mbx
 status: active
 created: 2026-06-13
-updated: 2026-11-06
+updated: 2026-12-01
 sources:
   - Cargo.toml
   - crates/minibox-domain
@@ -34,7 +34,7 @@ This document classifies every crate in the minibox workspace by support tier,
 defines ownership, and sets the stabilization policy that governs adding new
 crates and wiring new adapter suites.
 
-Last updated: 2026-11-09
+Last updated: 2026-12-01
 
 See also: `docs/core/SUPPORT_TIERS.mbx.md` (support commitment level — Tier 1 Production /
 Tier 2 Experimental / Tier 3 Stub — SLA, CI coverage, breaking-change policy).
@@ -188,6 +188,7 @@ in release binaries.
 | `xtask`               | `xtask`                      | Cargo xtask runner: `pre-commit`, `prepush`, `test unit`/`test conformance`, `bench`, `build-test-image`, and more. |
 | `minibox-testsuite` | `crates/minibox-testsuite` | Conformance test harness (`run-conformance`, `generate-report`). Not published.                                    |
 | `minibox-bench`       | `crates/minibox-bench`       | Criterion benchmark crate and benchmark fixtures. Not published.                                                   |
+| `minibox-signpost`    | `crates/minibox-signpost`    | macOS `os_signpost` intervals; real emission is behind `macos-signposts`. Not published.                            |
 
 **Stability expectations for Internal crates:**
 
