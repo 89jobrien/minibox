@@ -52,6 +52,7 @@ the codebase — follow them when adding or modifying code.
 15. [Macros](#15-macros)
 16. [Typestate Pattern](#16-typestate-pattern)
 17. [Protocol Changes](#17-protocol-changes)
+18. [Version Comparison](#18-version-comparison)
 
 ---
 
@@ -748,6 +749,31 @@ Terminal response classification is centralized in `DaemonResponse::is_terminal(
 `Event`, `UpdateProgress`, and `WorkflowStepComplete` are non-terminal; the remaining variants
 end request streaming. When adding a response variant, explicitly classify it and update the
 canonical predicate and protocol evolution tests.
+
+---
+
+## 18. Version Comparison
+
+Parse and order versions with the `semver` crate (`semver::Version`); do not hand-roll
+`MAJOR.MINOR.PATCH` splitting or compare version strings for equality. A leading `v` is
+accepted only after an explicit `strip_prefix('v')`, and a version that fails to parse is an
+error rather than a fallback value.
+
+```rust,ignore
+// ✅ Correct — semver precedence, build metadata ignored
+let local = semver::Version::parse(local.trim_start_matches('v'))
+    .map_err(|_| RequestError::InvalidVersion { version: local.into() })?;
+match remote.cmp_precedence(&local) { ... }
+
+// ❌ Wrong — string equality misses downgrades and +build metadata
+if current_version.trim_start_matches('v') == release.tag.trim_start_matches('v') { ... }
+```
+
+Use `cmp_precedence` when comparing an installed binary with a release tag: the plain `Ord`
+implementation treats build metadata as a tiebreaker, while precedence deliberately ignores it.
+Self-update follows an explicit product rule: a newer remote release upgrades, an equal
+precedence is up to date, a local build newer than the latest tag is reported but never
+replaced, and a pre-release is never installed over a final release.
 
 ---
 

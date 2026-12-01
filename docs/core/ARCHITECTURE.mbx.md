@@ -113,6 +113,11 @@ including `macbox`, `winbox`, `smolbox`, and `miniboxd`, has no ring and is
 therefore skipped by the ring check. The tiering shown above is a convention the
 inner three honor, not a rule the gate enforces across the whole workspace.
 
+Version comparison is likewise centralized: the `semver` crate is a workspace
+dependency, and `mbx upgrade`, `xtask` bump/changelog, and CNI spec-version
+validation all parse through it. No crate hand-rolls `MAJOR.MINOR.PATCH` splitting
+or string-equality version checks.
+
 ---
 
 ## Domain Traits (Hexagonal Ports)

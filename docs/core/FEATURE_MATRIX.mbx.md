@@ -208,6 +208,10 @@ Key implementation sites backing the "Yes" entries above:
 - `minibox-mcp` exposes an MCP stdio server for agent workflows. Its first tool set wraps existing daemon protocol requests for doctor, ps, images, logs, manifest, pull, run, stop, and rm; mutating or higher-risk run options are gated by MCP-specific policy environment variables.
 - `minibox-cli` optionally exposes `mbx tui` with `cargo build -p minibox-cli --features tui`;
   the read-only dashboard implementation lives in `minibox-tui`.
+- `mbx upgrade` is adapter-independent: it contacts the GitHub Releases API and orders the
+  local binary against the release tag with semver precedence. Downgrades, release-to-rc
+  regressions, and `+build` metadata differences do not trigger a reinstall, and
+  `--dry-run` reports the decision without downloading.
 
 ---
 

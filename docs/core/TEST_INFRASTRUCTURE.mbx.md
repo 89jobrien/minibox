@@ -102,6 +102,12 @@ feature-gated, ignored, and root-required tests are selected by dedicated suites
 | krun conformance                             | ~29          | macOS/Linux | no     | yes         |
 | Protocol evolution                           | 11           | any         | no     | yes         |
 
+Version-ordering behavior is covered by inline unit tests in
+`crates/mbx/src/commands/upgrade.rs` (equal versions, local-newer, rc -> release,
+release -> rc, `+build` metadata, unparseable input) together with the `xtask`
+bump/changelog and CNI spec-version suites, so `cargo xtask test unit` exercises
+the semver rules on any platform.
+
 ---
 
 ## CI Workflows

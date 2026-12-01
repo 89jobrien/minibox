@@ -192,6 +192,8 @@ events, images, search, build, commit, prune, rmi, sandbox, snapshot
 monitor, manifest, verify, diagnose, update, upgrade, and feature-gated `tui`.
 `completions` is handled before clap parsing and so does not appear in `mbx --help`.
 
+**External deps:** semver (release-tag ordering for `mbx upgrade`).
+
 ---
 
 ## minibox-crux-plugin
@@ -255,6 +257,8 @@ reaches `minibox_cni::CniNetworkProvider`, but the `minibox` crate still declare
 in `crates/minibox/Cargo.toml`), so the native adapter continues to build its
 bespoke `BridgeNetwork`.
 
+**External deps:** semver (spec-version validation).
+
 ---
 
 ## minibox-tui
@@ -290,6 +294,8 @@ coverage-check, agentlint, build-test-image, setup-test-vm, test-in-vm,
 test-linux, bump, promote, preflight, doctor, ci-watch, daily-orchestration,
 council, bench, profile, fuzz, borrow-fixtures, nuke-test-state, clean-artifacts,
 cas-add, cas-check.
+
+**External deps:** semver (version parsing in `bump` and `changelog`).
 
 **Subcommand groups:** `test <suite>` (unit, conformance, krun-conformance,
 turmoil, shuttle, property, quickcheck, integration, e2e, system-suite,
