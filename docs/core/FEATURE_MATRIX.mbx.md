@@ -4,7 +4,7 @@ doctype: FEATURE_MATRIX
 project: mbx
 status: active
 created: 2026-04-19
-updated: 2026-11-06
+updated: 2026-12-01
 sources:
   - crates/minibox/src/daemon/handler
   - crates/minibox/src/adapters/limiter.rs
@@ -42,7 +42,7 @@ generated: 2026-09-16
 
 Per-platform capability breakdown for minibox adapters.
 
-Last updated: 2026-11-19
+Last updated: 2026-12-01
 
 ---
 
@@ -178,7 +178,7 @@ Key implementation sites backing the "Yes" entries above:
 | prune/rmi | `crates/minibox-core/src/image/gc.rs:ImageGarbageCollector` |
 | push | `crates/minibox-domain/src/image.rs:ImagePusher` |
 | commit | `crates/minibox-domain/src/image.rs:ContainerCommitter` |
-| build | `crates/minibox-domain/src/image.rs:ImageBuilder` |
+| build | `crates/minibox-domain/src/image.rs:ImageBuilder`; native/Colima wiring through `MiniboxImageBuilder` |
 | PID/Mount/Net/UTS/IPC namespaces (native) | `crates/minibox/src/container/namespace.rs` |
 | cgroups v2 | `crates/minibox/src/adapters/limiter.rs:CgroupV2Limiter` |
 | Overlay FS | `crates/minibox/src/adapters/filesystem.rs:OverlayFilesystem` |
@@ -200,7 +200,10 @@ Key implementation sites backing the "Yes" entries above:
 
 ## Control Surfaces
 
-- `mbx` is the primary CLI and connects directly to the daemon Unix socket.
+- `mbx` is the primary CLI and connects directly to the daemon Unix socket. Its
+  `conformance_cli.rs` suite resolves the built binary with
+  `assert_cmd::cargo::cargo_bin_cmd!("mbx")`, so the CLI surface checks run in the normal
+  nextest flow without the legacy `Command::cargo_bin()` recompilation trap.
 - `minibox-crux-plugin` exposes a JSON-RPC stdio bridge for Crux workflows.
 - `minibox-mcp` exposes an MCP stdio server for agent workflows. Its first tool set wraps existing daemon protocol requests for doctor, ps, images, logs, manifest, pull, run, stop, and rm; mutating or higher-risk run options are gated by MCP-specific policy environment variables.
 - `minibox-cli` optionally exposes `mbx tui` with `cargo build -p minibox-cli --features tui`;
