@@ -4,7 +4,7 @@ doctype: PRERELEASE_CHANGELOG
 project: mbx
 status: active
 created: 2026-06-13
-updated: 2026-11-06
+updated: 2026-12-01
 sources:
   - CHANGELOG.md
 generated: 2026-08-22
@@ -16,9 +16,16 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-This file covers the pre-1.0 iteration numbering (`v0.0.1` through `v0.21.0`) used before
-the project adopted its current versioning. For `v0.24.0` and later, see `CHANGELOG.md`
-at the repository root.
+This file is a frozen snapshot of the pre-1.0 iteration numbering (`v0.0.1` through
+`v0.21.0`) used before the project adopted its current versioning. For `v0.23.0` and later,
+including the current `Unreleased` section, see `CHANGELOG.md` at the repository root.
+
+Last updated: 2026-12-01
+
+As of this reconciliation, the root changelog's `Unreleased` section records the VZ EFI boot
+maturity update (guest boots through `VZEFIBootLoader`; agent traffic and isolation suite still
+unverified), the standalone `mbx doctor` runtime health check, and the adapter-registry
+relocation to `minibox-core`. Those changes are intentionally not duplicated here.
 
 ## [v0.21.0] - 2026-04-26
 
