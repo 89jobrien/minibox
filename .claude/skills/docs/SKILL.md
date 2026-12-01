@@ -7,9 +7,9 @@ description: Write, generate, or update project documentation in this repo, and 
 
 Documentation in this repo is treated as a build artifact with a provenance
 record, not as prose that drifts quietly. Three rules carry almost all the
-value: a doc has exactly one correct home, a generated doc records the commit
-it was generated from, and every claim about an external URL is checked rather
-than assumed.
+value: a doc has exactly one correct home, a generated doc records the source
+files it was derived from so git history can tell when those sources move on,
+and every claim about an external URL is checked rather than assumed.
 
 ## Where a doc lives
 
@@ -58,15 +58,16 @@ generated: 2026-08-18
   to ignore it.
 - `generated` — the date, for humans skimming.
 
-There is no `source_sha` field. An earlier version of this convention stamped
-the commit SHA a doc was generated from and compared it against each source's
-latest commit; that field is deleted everywhere and the contract check in
-`cargo xtask docs audit`/`docs lint` now rejects it if it reappears. Staleness
-is derived from git history instead (`xtask/src/docs_audit.rs`,
-`GitHistory`/`check_staleness`): a doc is stale when a declared source's last
-change is newer than the doc's own last _substantive_ edit — found by walking
-the doc's commit history and skipping commits that only rewrite the
-`Last updated:` stamp. No scalar to keep in sync, nothing to go stale itself.
+There is no stored commit-SHA field. An earlier version of this convention
+stamped the commit SHA a doc was generated from and compared it against each
+source's latest commit; that field is deleted everywhere and the provenance
+contract check in `cargo xtask docs audit`/`docs lint` rejects it if it
+reappears. Staleness is derived from git history instead
+(`xtask/src/docs_audit.rs`, `GitHistory`/`check_staleness`): a doc is stale
+when a declared source's last change is newer than the doc's own last
+_substantive_ edit — found by walking the doc's commit history and skipping
+commits that only rewrite the `Last updated:` stamp. No scalar to keep in
+sync, nothing to go stale itself.
 
 An optional `regenerated_from:` mapping (source path → 40-hex-char SHA) exists
 for advisory point-in-time notes on specific sources; it's never required and
@@ -113,8 +114,8 @@ When writing or updating a doc:
 2. **Read the actual sources.** Docs asserting things about code need to be
    grounded in that code as it exists now, not in what the previous version of
    the doc said. Note the paths you read — they become `sources`.
-3. **Write it**, then stamp the frontmatter with `git rev-parse HEAD` and
-   those paths.
+3. **Write it**, then stamp the frontmatter with those paths and the
+   `generated` date.
 4. **Check any links** you added.
 5. **Run the audit** and report what it finds.
 
