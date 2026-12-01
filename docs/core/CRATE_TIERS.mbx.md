@@ -122,6 +122,8 @@ that breaks callers outside the workspace is a semver-major event.
   the target is >= 80% function coverage.
 - Protocol wire format is pinned by snapshot tests in `minibox-core`. Do not remove or
   rename existing variants without a deprecation period.
+- Version comparison uses the `semver` crate. `mbx upgrade` refuses downgrades and
+  pre-release regressions, and `xtask` bump/changelog reject non-semver release versions.
 
 ---
 
@@ -194,6 +196,8 @@ in release binaries.
 
 - No external API contract. Can be restructured freely.
 - Must not appear in `[dependencies]` of any crate outside the workspace.
+- `xtask bump` and `xtask changelog` parse versions with the `semver` crate; bump still
+  requires a plain `MAJOR.MINOR.PATCH` and rejects pre-release or build metadata.
 
 ---
 

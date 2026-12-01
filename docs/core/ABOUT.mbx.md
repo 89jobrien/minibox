@@ -57,6 +57,8 @@ structured tracing, property testing.
 - Bind mounts and privileged mode — `-v`/`--mount`, `--privileged`
 - Log capture — `mbx logs <id>` for stored stdout/stderr
 - Container events — `mbx events` streams lifecycle events
+- CLI self-update — `mbx upgrade` orders versions with semver precedence, so it refuses
+  downgrades and pre-release regressions and ignores `+build` metadata
 
 ### Experimental-ish
 

@@ -64,6 +64,21 @@ in any release. No security response commitment. Exists to document intent or re
 
 ---
 
+## Release Channels and Self-Update
+
+`mbx upgrade` compares the running binary against the latest release tag using semver
+precedence, not string equality. The Tier 1 CLI guarantee is:
+
+- a final release (`0.33.0`) is never replaced by a pre-release (`0.33.0-rc1`);
+- a pre-release upgrades to the corresponding final release (`0.33.0-rc1` -> `0.33.0`);
+- build metadata (`0.33.0+dirty`) is not a version change;
+- a local build newer than the latest tag is reported as newer, never replaced;
+- an unparseable local version or release tag errors instead of reinstalling.
+
+`--dry-run` reports the same decision without downloading or replacing the binary.
+
+---
+
 ## Crate and Adapter Assignments
 
 ### Tier 1 — Production
