@@ -4,7 +4,7 @@ doctype: GOTCHAS
 project: mbx
 status: active
 created: 2026-06-13
-updated: 2026-11-06
+updated: 2026-12-01
 sources:
   - crates/minibox/src/lib.rs
   - crates/minibox-macros
@@ -21,7 +21,7 @@ generated: 2026-09-16
 
 # Gotchas and Non-Obvious Patterns
 
-Last updated: 2026-11-08
+Last updated: 2026-12-01
 
 Deep reference for debugging container init, cgroups, proptest, macros, and protocol edges.
 For Rust coding conventions see `.claude/rules/rust-patterns.md`.
@@ -36,10 +36,15 @@ For Rust coding conventions see `.claude/rules/rust-patterns.md`.
 - **Crate extraction + dev-deps**: When moving types to a new crate, check `tests/` files in
   the source crate — they may directly use crates that were previously transitive (e.g. `sha2`).
   Add them explicitly to `[dev-dependencies]` or `cargo nextest` will catch it at push time.
-- **Subprocess tests**: Use `Command::from_std(std::process::Command::new(find_minibox()))` +
-  `MINIBOX_TEST_BIN_DIR` env var — never `Command::cargo_bin()`, which triggers a full
-  recompile. Gate with `#![cfg(all(unix, feature = "subprocess-tests"))]`; run via
+- **Subprocess tests**: For daemon-backed CLI e2e tests, use
+  `Command::from_std(std::process::Command::new(find_minibox()))` + the
+  `MINIBOX_TEST_BIN_DIR` env var — never the legacy `Command::cargo_bin()`, which triggers a
+  full recompile. Gate with `#![cfg(all(unix, feature = "subprocess-tests"))]`; run via
   `just test-cli-subprocess`.
+- **CLI conformance binaries**: `crates/mbx/tests/conformance_cli.rs` uses
+  `assert_cmd::cargo::cargo_bin_cmd!("mbx")`. The macro resolves the binary at compile time
+  and works under nextest without the recompilation trap above; do not replace it with a
+  hand-built target path.
 - **`minibox::testing` import path** (`crates/minibox/src/lib.rs:80`) — `pub mod testing;`
   is gated behind `#[cfg(feature = "test-utils")]`. Enable with `--features test-utils` (or
   the workspace's default dev-profile) to import `minibox::testing::mocks::*`,
@@ -92,6 +97,12 @@ For Rust coding conventions see `.claude/rules/rust-patterns.md`.
 - **`#[serde(default)]` for backward-compatible additions** — New fields on `DaemonRequest`
   variants must use `#[serde(default)]` so existing clients that omit the field continue to
   work.
+- **Build protocol path** — `mbx build` sends `DaemonRequest::Build`; the handler streams
+  `BuildOutput` and then exactly one terminal `BuildComplete` or error. Conformance coverage
+  lives in `minibox-testsuite/src/build_capability.rs`, and the protocol drift surface must be
+  updated with the request shape. The `build_handler_tests` module is currently a TODO in
+  `handler/image.rs` pending mock infrastructure, so do not cite handler unit tests as
+  build coverage today.
 - **Silent channel-send discards are a bug** — never `let _ = tx.send(...).await`. Use
   `if tx.send(...).await.is_err() { warn!(...) }` so dropped connections are observable.
 - **Stale rust-analyzer diagnostics** — use `cargo check -p <crate>` as source of truth, not
@@ -164,6 +175,10 @@ pointer to `AGENTS.md`.
 
 - **Package versus binary name** — the package is `minibox-cli` and its binary is `mbx`.
   The `macbox` crate was never named `mbx`; references to an `mbx` package are stale.
+- **VZ guest init files** — `crates/macbox/src/vz/agent_init.rs` was removed. `cargo xtask
+  build-vm-image` now generates the guest init files in `xtask/src/vm_image.rs`, while
+  `minibox_core::vm_boot::KERNEL_RELEASE` remains the shared module-path contract between the
+  image builder and guest init. Do not look for the old `agent_init` module.
 
 ## Container Init (`filesystem.rs` / `process.rs`)
 
@@ -176,7 +191,12 @@ pointer to `AGENTS.md`.
   `mount("", "/", MS_REC|MS_PRIVATE)` before the bind-mount.
 - **`close_extra_fds` uses `close_range(2)` fast path** — tries syscall first (kernel 5.9+).
   Falls back to `/proc/self/fd` iteration which must collect FD numbers into a `Vec` before
-  closing (iterating and closing in the loop would close `ReadDir`'s own FD).
+  closing (iterating and closing in the loop would close `ReadDir`'s own FD). The behavioral
+  test `close_extra_fds_closes_fds_above_stderr_and_keeps_stdio` pins the real descriptor
+  table; do not replace it with source-text matching.
+- **`no_new_privs` is set by the mount filter** — `child_init` installs the mount-immutability
+  seccomp filter before exec; that filter sets `PR_SET_NO_NEW_PRIVS`, so a separate
+  no-new-privs call is not required on this path.
 - **Absolute symlink rewrite in `layer.rs`** — `strip_prefix("/")` gives a path relative to
   the container root, not the symlink's directory. Use `relative_path(entry_dir, abs_target)`
   to get the correct relative target; otherwise busybox applet symlinks break.

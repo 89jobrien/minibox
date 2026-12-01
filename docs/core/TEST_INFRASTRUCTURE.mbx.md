@@ -4,7 +4,7 @@ doctype: TEST_INFRASTRUCTURE
 project: mbx
 status: active
 created: 2026-05-06
-updated: 2026-11-06
+updated: 2026-12-01
 sources:
   - crates/minibox
   - crates/minibox-core
@@ -41,6 +41,10 @@ generated: 2026-09-16
 > Updated 2026-11-06: integration test file counts refreshed again (minibox 58,
 > minibox-core 13, miniboxd 15, minibox-cli 4, minibox-macros 1; 102 total).
 > Annotation tallies updated to ~1,100 integration / ~1,660 inline.
+> Updated 2026-12-01: the workflow inventory now includes `ci-runner-supervisor.yml`;
+> `mbx` CLI conformance resolves its binary with `cargo_bin_cmd!` so it runs under
+> nextest, and build-capability conformance is tracked in
+> `crates/minibox-testsuite/src/build_capability.rs`.
 
 ## Test Counts
 
@@ -111,6 +115,7 @@ CI responsibilities are listed by workflow name rather than a hard-coded count:
 | `conformance.yml` | conformance, property, krun, CLI, borrow, quickcheck |
 | `stability-gates.yml` | doc-sync, adapter/no-unwrap/compile, stale names, construction-site count |
 | `protocol-drift.yml` | protocol hash and variant drift |
+| `ci-runner-supervisor.yml` | hourly schedule + manual dispatch; supervises the self-hosted runner via `ops/ci-runner/supervisor.sh` |
 | `nightly.yml` | scheduled audits, handler `coverage-check`, all-features, shuttle, turmoil, archive tests, bench baselines |
 | `release.yml`, `publish-mbx.yml` | release and CLI publishing |
 | `pages.yml` | publishes `site/` to GitHub Pages |
@@ -131,6 +136,11 @@ workflows listed above. Handler function coverage is a `nightly.yml` job
 | ---------------- | ----------------------------------- | -------------------------------- |
 | Sandbox tests    | `cargo xtask test sandbox`          | ~17 sandbox tests                |
 | CLI subprocess   | `just test-cli-subprocess`          | 30 CLI e2e tests                 |
+
+`crates/mbx/tests/conformance_cli.rs` is separate from the daemon-backed subprocess suite:
+it uses `assert_cmd::cargo::cargo_bin_cmd!("mbx")` and runs in the normal nextest flow.
+Build-capability conformance coverage is `crates/minibox-testsuite/src/build_capability.rs`;
+the incomplete build handler unit-test module is a TODO in `handler/image.rs`.
 
 ---
 

@@ -4,7 +4,7 @@ doctype: SUPPORT_TIERS
 project: mbx
 status: active
 created: 2026-06-13
-updated: 2026-11-06
+updated: 2026-12-01
 sources:
   - crates/minibox-core
   - crates/minibox-domain
@@ -25,7 +25,7 @@ generated: 2026-09-16
 
 Formal support-tier definitions for minibox crates and adapters.
 
-Last updated: 2026-11-08
+Last updated: 2026-12-01
 
 See also: `docs/core/STABILITY_CHECKLIST.mbx.md` (mandatory gate list), `docs/core/FEATURE_MATRIX.mbx.md`
 (per-adapter capability breakdown), `docs/core/CRATE_TIERS.mbx.md` (architectural layer
@@ -87,7 +87,7 @@ in any release. No security response commitment. Exists to document intent or re
 | `smolvm` adapter  | Adapter | Default macOS adapter; implementation owned by minibox  |
 | `krun` adapter    | Adapter | Fallback VM adapter; implementation owned by macbox     |
 | `colima` adapter  | Adapter | Delegates to `nerdctl`/`limactl`; exec/logs are limited |
-| `vz` adapter      | Adapter | Feature-gated and selectable, but VM boot is blocked    |
+| `vz` adapter      | Adapter | Feature-gated; EFI boot works, full agent traffic unverified |
 | `minibox-tui`     | Crate   | Read-only dashboard used by optional `minibox-cli/tui`  |
 | `minibox-cni`     | Crate   | Opt-in native bridge networking behind the `cni` feature|
 
@@ -98,6 +98,10 @@ in any release. No security response commitment. Exists to document intent or re
 | `winbox`                 | Crate   | Windows adapter crate; Phase 2 (Named Pipe/HCS) not started |
 | `winbox` adapter         | Adapter | Returns error unconditionally                               |
 | `docker_desktop` adapter | Adapter | Code exists but not wired into `AdapterSuite` or the daemon |
+
+The `vz` adapter stays Tier 2 rather than Tier 3: it boots a guest end-to-end on macOS 26.x
+through `VZEFIBootLoader`, but full agent traffic over vsock and the isolation suite are not
+yet verified. See `docs/core/FEATURE_MATRIX.mbx.md` for the capability-level gaps.
 
 ---
 
