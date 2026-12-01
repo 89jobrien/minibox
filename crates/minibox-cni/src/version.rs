@@ -136,10 +136,15 @@ pub fn version_info() -> VersionInfo {
 /// Returns [`CniError::UnsupportedSpecVersion`] listing the supported
 /// versions when `requested` matches none of them.
 pub fn validate_spec_version(requested: &str) -> Result<&'static str, CniError> {
+    let requested_version = semver::Version::parse(requested).ok();
     SUPPORTED_SPEC_VERSIONS
         .iter()
         .copied()
-        .find(|supported| *supported == requested)
+        .find(|supported| {
+            requested_version.as_ref().is_some_and(|requested| {
+                semver::Version::parse(supported).is_ok_and(|supported| *requested == supported)
+            })
+        })
         .ok_or_else(|| CniError::UnsupportedSpecVersion {
             requested: requested.to_string(),
             supported: SUPPORTED_SPEC_VERSIONS

@@ -68,6 +68,46 @@ pub fn target_triple() -> Result<String> {
     }
 }
 
+/// The action `mbx upgrade` should take for a pair of versions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UpgradeDecision {
+    /// The remote release is newer: download and install it.
+    Upgrade,
+    /// The versions are equal under semver precedence (build metadata ignored).
+    UpToDate,
+    /// The local build is newer than the latest release; never downgrade.
+    LocalNewer,
+    /// The remote tag is a pre-release older than the local build; never move
+    /// back onto a pre-release.
+    RefusePreRelease,
+}
+
+/// Compare the running binary version against a release tag using semver
+/// precedence.
+///
+/// A leading `v` is accepted on either side. Build metadata (`+dirty`) does
+/// not affect precedence, so `0.33.0+dirty` and `0.33.0` are up to date.
+/// A local version that is not valid semver is an error rather than an
+/// assumption, because guessing could trigger a destructive reinstall.
+pub fn decide_upgrade(local: &str, remote_tag: &str) -> Result<UpgradeDecision, RequestError> {
+    let local = parse_version(local)?;
+    let remote = parse_version(remote_tag)?;
+
+    Ok(match remote.cmp_precedence(&local) {
+        std::cmp::Ordering::Greater => UpgradeDecision::Upgrade,
+        std::cmp::Ordering::Equal => UpgradeDecision::UpToDate,
+        std::cmp::Ordering::Less if !remote.pre.is_empty() => UpgradeDecision::RefusePreRelease,
+        std::cmp::Ordering::Less => UpgradeDecision::LocalNewer,
+    })
+}
+
+fn parse_version(raw: &str) -> Result<semver::Version, RequestError> {
+    let bare = raw.strip_prefix('v').unwrap_or(raw);
+    semver::Version::parse(bare).map_err(|_| RequestError::InvalidVersion {
+        version: raw.to_string(),
+    })
+}
+
 /// Core upgrade logic, generic over the two ports.  Extracted for unit-testing
 /// without network access.
 pub async fn run_upgrade<R, D>(
@@ -89,13 +129,26 @@ where
             reason: e.to_string(),
         })?;
 
-    // Normalise: strip leading 'v' for comparison
-    let current = current_version.trim_start_matches('v');
-    let latest = release.tag.trim_start_matches('v');
-
-    if current == latest {
-        eprintln!("mbx is already up to date ({current_version})");
-        return Ok(());
+    match decide_upgrade(current_version, &release.tag)? {
+        UpgradeDecision::Upgrade => {}
+        UpgradeDecision::UpToDate => {
+            eprintln!("mbx is already up to date ({current_version})");
+            return Ok(());
+        }
+        UpgradeDecision::LocalNewer => {
+            eprintln!(
+                "mbx {current_version} is newer than the latest release {}; nothing to do",
+                release.tag
+            );
+            return Ok(());
+        }
+        UpgradeDecision::RefusePreRelease => {
+            eprintln!(
+                "refusing to downgrade {current_version} to pre-release {}",
+                release.tag
+            );
+            return Ok(());
+        }
     }
 
     if dry_run {
@@ -422,5 +475,137 @@ mod tests {
         let result = run_upgrade(true, None, "0.0.1", &provider, &TrackingDownloader).await;
         assert!(result.is_ok());
         assert!(!*DOWNLOADED.lock().unwrap(), "dry_run should not download");
+    }
+
+    // ── Semver ordering tests (issue #588) ────────────────────────────────────
+
+    #[test]
+    fn equal_versions_are_up_to_date() {
+        assert_eq!(
+            decide_upgrade("0.33.0", "v0.33.0").unwrap(),
+            UpgradeDecision::UpToDate
+        );
+    }
+
+    #[test]
+    fn newer_local_build_is_reported_as_newer() {
+        assert_eq!(
+            decide_upgrade("0.34.0", "v0.33.0").unwrap(),
+            UpgradeDecision::LocalNewer
+        );
+    }
+
+    #[test]
+    fn older_local_build_upgrades() {
+        assert_eq!(
+            decide_upgrade("0.32.0", "v0.33.0").unwrap(),
+            UpgradeDecision::Upgrade
+        );
+    }
+
+    #[test]
+    fn release_candidate_to_final_release_upgrades() {
+        assert_eq!(
+            decide_upgrade("0.33.0-rc1", "v0.33.0").unwrap(),
+            UpgradeDecision::Upgrade
+        );
+    }
+
+    #[test]
+    fn release_candidate_to_newer_release_candidate_upgrades() {
+        assert_eq!(
+            decide_upgrade("0.33.0-rc1", "v0.33.0-rc2").unwrap(),
+            UpgradeDecision::Upgrade
+        );
+    }
+
+    #[test]
+    fn final_release_to_release_candidate_refuses() {
+        assert_eq!(
+            decide_upgrade("0.33.0", "v0.33.0-rc1").unwrap(),
+            UpgradeDecision::RefusePreRelease
+        );
+    }
+
+    #[test]
+    fn build_metadata_is_neither_upgrade_nor_downgrade() {
+        assert_eq!(
+            decide_upgrade("0.33.0+dirty", "v0.33.0").unwrap(),
+            UpgradeDecision::UpToDate
+        );
+    }
+
+    #[test]
+    fn unparseable_local_version_is_an_error() {
+        let err = decide_upgrade("not-a-version", "v0.33.0").expect_err("must reject");
+        assert!(
+            matches!(err, RequestError::InvalidVersion { .. }),
+            "unexpected error: {err:?}"
+        );
+    }
+
+    #[test]
+    fn unparseable_release_tag_is_an_error() {
+        let err = decide_upgrade("0.33.0", "nightly").expect_err("must reject");
+        assert!(
+            matches!(err, RequestError::InvalidVersion { .. }),
+            "unexpected error: {err:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn local_newer_refuses_without_downloading() {
+        static DOWNLOADED: Mutex<bool> = Mutex::new(false);
+        *DOWNLOADED.lock().unwrap() = false;
+
+        struct TrackingDownloader;
+        impl AssetDownloader for TrackingDownloader {
+            fn download(
+                &self,
+                _url: &str,
+            ) -> impl std::future::Future<Output = Result<Vec<u8>>> + Send {
+                *DOWNLOADED.lock().unwrap() = true;
+                std::future::ready(Ok(vec![]))
+            }
+        }
+
+        let provider = MockProvider {
+            tag: "v0.33.0".into(),
+            asset_url: "https://example.com/asset.tar.gz".into(),
+        };
+        let result = run_upgrade(false, None, "0.34.0", &provider, &TrackingDownloader).await;
+        assert!(result.is_ok(), "expected Ok but got: {:?}", result.err());
+        assert!(
+            !*DOWNLOADED.lock().unwrap(),
+            "must not download a downgrade"
+        );
+    }
+
+    #[tokio::test]
+    async fn downgrade_to_release_candidate_refuses_without_downloading() {
+        static DOWNLOADED: Mutex<bool> = Mutex::new(false);
+        *DOWNLOADED.lock().unwrap() = false;
+
+        struct TrackingDownloader;
+        impl AssetDownloader for TrackingDownloader {
+            fn download(
+                &self,
+                _url: &str,
+            ) -> impl std::future::Future<Output = Result<Vec<u8>>> + Send {
+                *DOWNLOADED.lock().unwrap() = true;
+                std::future::ready(Ok(vec![]))
+            }
+        }
+
+        let provider = MockProvider {
+            tag: "v0.33.0-rc1".into(),
+            asset_url: "https://example.com/asset.tar.gz".into(),
+        };
+        let result = run_upgrade(false, None, "0.33.0", &provider, &TrackingDownloader).await;
+        assert!(result.is_ok(), "expected Ok but got: {:?}", result.err());
+        assert!(
+            !*DOWNLOADED.lock().unwrap(),
+            "must not move back onto a pre-release"
+        );
     }
 }

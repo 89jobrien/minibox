@@ -60,6 +60,17 @@ pub enum RequestError {
     )]
     ReleaseFetchFailed { reason: String },
 
+    /// A version string was not valid semver.
+    #[error("invalid version: {version}")]
+    #[diagnostic(
+        code(mbx::upgrade::invalid_version),
+        help(
+            "versions must be semver, e.g. 0.33.0 or v0.33.0-rc1; check the release tag and the \
+             version the mbx binary was built from"
+        )
+    )]
+    InvalidVersion { version: String },
+
     /// The downloaded tarball did not contain an `mbx` binary.
     #[error("mbx binary not found in release tarball")]
     #[diagnostic(
