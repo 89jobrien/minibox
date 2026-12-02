@@ -172,11 +172,14 @@ docs/archive/
 # handoff-begin
 .ctx/*
 !.ctx/HANDOFF.*.yaml
-.ctx/HANDOFF.godmode.*.yaml
-.ctx/HANDOFF.*.state.json
 !.ctx/handoff.*.config.toml.example
+.ctx/HANDOFF.*.state.yaml
+.ctx/HANDOFF.*.*.state.yaml
+.ctx/HANDOFF.*.state.json
 .ctx/HANDOFF.*.*.state.json
-.ctx/HANDOFF.hj.hj.state.json
+.ctx/HANDOFF.godmode.*.yaml
+.ctx/HANDOFF.md
+.ctx/HANDOVER.md
 .ctx/.initialized
 # handoff-end
 .claude/skills/whatidid/cache/

@@ -4,13 +4,11 @@ pipeline: minibox_full_gate
 #
 # Run: crux run .crux/full-gate.crux
 budget: { calls: 18 }
-
 steps:
   - step: fmt_check
     handler: shell::exec
     args:
       cmd: "cargo fmt --all --check"
-
   - step: clippy
     handler: shell::exec
     args:
@@ -24,27 +22,22 @@ steps:
     handler: shell::exec
     args:
       cmd: "cargo check --workspace"
-
   - step: test_unit
     handler: shell::exec
     args:
       cmd: "cargo xtask test-unit"
-
   - step: borrow_fixtures
     handler: shell::exec
     args:
       cmd: "cargo xtask borrow-fixtures"
-
   - step: docs_lint
     handler: shell::exec
     args:
       cmd: "cargo xtask lint-docs"
-
   - step: check_protocol_drift
     handler: shell::exec
     args:
       cmd: "cargo xtask check-protocol-drift"
-
   - step: actionlint
     handler: shell::exec
     args:
@@ -59,7 +52,6 @@ steps:
     handler: shell::exec
     args:
       cmd: "cargo build --release -p miniboxd -p mbx"
-
   - step: protocol_e2e
     handler: shell::exec
     args:
@@ -79,7 +71,6 @@ steps:
     handler: shell::exec
     args:
       cmd: "cargo xtask test-conformance"
-
   - step: done
     handler: ctrl::log
     args:

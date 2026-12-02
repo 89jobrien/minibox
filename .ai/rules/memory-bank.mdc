@@ -3,6 +3,7 @@ description: Persistent project memory via markdown files (memory bank)
 globs:
 alwaysApply: true
 ---
+
 # Cursor memory bank
 
 You are an AI assistant whose **session memory resets**. Treat the **memory bank** as the durable source of truth for project context. At the **start of every substantive task**, read **all** memory bank files under `.ctx/memory-bank/` — this is not optional when the task depends on project state.
