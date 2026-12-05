@@ -18,6 +18,7 @@ members = [
     "crates/minibox-cni",
     "crates/minibox-tui",
     "crates/minibox-signpost",
+    "crates/minibox-decision",
     "xtask",
 ]
 
