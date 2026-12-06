@@ -27,21 +27,27 @@ pub const MAX_OPTIONS: usize = 255;
 pub enum Question {
     /// Yes/no probability question.
     Noul {
+        /// Text shown to the model describing what to decide.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         instructions: Option<String>,
+        /// Optional descriptions for the `true` and `false` outcomes.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         criteria: Option<NoulCriteria>,
     },
     /// Pick one named option. Each option maps to a description, or `None`.
     Choice {
+        /// Text shown to the model describing what to decide.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         instructions: Option<String>,
+        /// Option name to description (or `None` for no description).
         criteria: BTreeMap<String, Option<String>>,
     },
     /// Pick an ordinal level, ordered lowest to highest.
     Score {
+        /// Text shown to the model describing what to decide.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         instructions: Option<String>,
+        /// Level descriptions, lowest first.
         criteria: Vec<String>,
     },
 }
@@ -49,8 +55,10 @@ pub enum Question {
 /// Optional descriptions for the `true` and `false` outcomes of a `noul` question.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct NoulCriteria {
+    /// Description of the `true` outcome.
     #[serde(rename = "true", default, skip_serializing_if = "Option::is_none")]
     pub on_true: Option<String>,
+    /// Description of the `false` outcome.
     #[serde(rename = "false", default, skip_serializing_if = "Option::is_none")]
     pub on_false: Option<String>,
 }
@@ -59,51 +67,81 @@ pub struct NoulCriteria {
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum Answer {
+    /// Probability that the `noul` question is true.
     Noul {
+        /// Probability of yes.
         noul: f64,
     },
+    /// Result of a `choice` question.
     Choice {
+        /// The most likely option.
         choice: String,
+        /// Model confidence in `choice`.
         confidence: f64,
+        /// Probability of each option.
         probabilities: BTreeMap<String, f64>,
     },
+    /// Result of a `score` question.
     Score {
+        /// Mean level index, counting from 0.
         score: f64,
+        /// Model confidence in `score`.
         confidence: f64,
+        /// Level index to level description.
         legend: BTreeMap<String, String>,
+        /// Probability of each level index.
         probabilities: BTreeMap<String, f64>,
     },
 }
 
+/// Token counts reported by the server.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Usage {
+    /// Tokens in the request state and questions.
     pub input_tokens: u64,
+    /// Tokens in the serialized answers.
     pub output_tokens: u64,
 }
 
 /// Successful `systemone` response.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct SystemOneResponse {
+    /// Model name the server reports it used.
     pub model: String,
+    /// Answers keyed by the caller's question ids.
     pub answers: BTreeMap<String, Answer>,
+    /// Token usage.
     pub usage: Usage,
+    /// Server-side latency in milliseconds.
     pub latency_ms: u64,
 }
 
+/// Errors from building or sending a decision request.
 #[derive(Debug, Error)]
 pub enum DecisionError {
+    /// The request could not be sent or the server returned an error status.
     #[error("decision request failed: {0}")]
     Transport(String),
+    /// The response body did not match the expected schema.
     #[error("decision model returned an unparseable response: {0}")]
     Malformed(String),
+    /// The server rejected the request (HTTP 422) with this body.
     #[error("decision request rejected (HTTP 422): {0}")]
     Rejected(String),
+    /// The question set was empty.
     #[error("no questions to evaluate")]
     NoQuestions,
+    /// More questions than the server accepts in one request.
     #[error("{0} questions exceeds the limit of 64")]
     TooManyQuestions(usize),
+    /// A question has an out-of-range option or level count.
     #[error("question {id:?} is invalid: {reason}")]
-    InvalidQuestion { id: String, reason: &'static str },
+    InvalidQuestion {
+        /// Caller's id for the offending question.
+        id: String,
+        /// Which constraint was violated.
+        reason: &'static str,
+    },
 }
 
 /// Check question counts and option/level counts before sending a request.
@@ -134,8 +172,10 @@ pub fn validate_questions(questions: &BTreeMap<String, Question>) -> Result<(), 
     Ok(())
 }
 
+/// A backend that answers typed questions about a state value.
 #[async_trait]
 pub trait DecisionModel: Send + Sync {
+    /// Ask every question in `questions` about `state` and return the answers.
     async fn evaluate(
         &self,
         state: &Value,

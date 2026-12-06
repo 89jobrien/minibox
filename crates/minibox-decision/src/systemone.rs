@@ -19,6 +19,7 @@ pub const TEV1_MODEL: &str = "tev1";
 
 const PATH: &str = "/v1/systemone";
 
+/// HTTP client for a `systemone` server.
 pub struct SystemOneClient {
     http: reqwest::Client,
     base_url: String,
@@ -27,6 +28,7 @@ pub struct SystemOneClient {
 }
 
 impl SystemOneClient {
+    /// Client for `base_url` that sends `model` in each request body.
     pub fn new(base_url: impl Into<String>, model: impl Into<String>) -> Self {
         Self {
             http: reqwest::Client::new(),
