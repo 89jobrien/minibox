@@ -14,7 +14,7 @@ generated: 2026-08-28
 
 How minibox tracks container state across daemon restarts.
 
-Last updated: 2026-11-08
+Last updated: 2026-12-11
 
 ---
 

@@ -24,7 +24,7 @@ listed with a pass/fail verdict: **PASS** means at least one test exists that
 would fail if the guard were deleted or inverted; **FAIL** means no such test
 was found.
 
-Last updated: 2026-12-01
+Last updated: 2026-12-11
 
 All tests referenced below are in the module's own `#[cfg(test)]` block unless
 otherwise noted. Totals cover the seven modules listed below; the mount-remount seccomp filter

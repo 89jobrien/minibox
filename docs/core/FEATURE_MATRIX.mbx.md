@@ -42,7 +42,7 @@ generated: 2026-09-16
 
 Per-platform capability breakdown for minibox adapters.
 
-Last updated: 2026-12-01
+Last updated: 2026-12-11
 
 ---
 

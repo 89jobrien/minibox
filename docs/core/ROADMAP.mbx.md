@@ -24,7 +24,7 @@ generated: 2026-09-16
 
 # Minibox Roadmap
 
-Last updated: 2026-12-01
+Last updated: 2026-12-11
 
 ## Engineering Priorities
 
