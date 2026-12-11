@@ -125,6 +125,7 @@ fn instr_display(instr: &Instruction) -> String {
         Instruction::Label(_) => "LABEL".to_string(),
         Instruction::User { name, .. } => format!("USER {name}"),
         Instruction::Volume(paths) => format!("VOLUME {} paths", paths.len()),
+        Instruction::Healthcheck(_) => "HEALTHCHECK".to_string(),
         Instruction::Comment(_) => "# comment".to_string(),
     }
 }
@@ -137,6 +138,24 @@ fn split_image_tag(s: &str) -> (String, String) {
     } else {
         (s.to_string(), "latest".to_string())
     }
+}
+
+/// Docker's default build-time `PATH`, used when a stage has no `PATH` of its
+/// own (e.g. `FROM scratch`). Without this, `ENV PATH="/opt/bin:${PATH}"`
+/// silently replaces the standard binary directories with an empty suffix.
+const DEFAULT_BUILD_PATH: &str = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
+
+fn resolve_variable<'a>(name: &str, variables: &'a BTreeMap<String, String>) -> &'a str {
+    variables.get(name).map_or_else(
+        || {
+            if name == "PATH" {
+                DEFAULT_BUILD_PATH
+            } else {
+                ""
+            }
+        },
+        String::as_str,
+    )
 }
 
 fn expand_variables(input: &str, variables: &BTreeMap<String, String>) -> String {
@@ -161,7 +180,7 @@ fn expand_variables(input: &str, variables: &BTreeMap<String, String>) -> String
                 name.push(next);
             }
             if closed {
-                expanded.push_str(variables.get(&name).map_or("", String::as_str));
+                expanded.push_str(resolve_variable(&name, variables));
             } else {
                 expanded.push_str("${");
                 expanded.push_str(&name);
@@ -181,7 +200,7 @@ fn expand_variables(input: &str, variables: &BTreeMap<String, String>) -> String
         if name.is_empty() {
             expanded.push('$');
         } else {
-            expanded.push_str(variables.get(&name).map_or("", String::as_str));
+            expanded.push_str(resolve_variable(&name, variables));
         }
     }
 
@@ -218,14 +237,13 @@ fn string_array_field(config: &Value, field: &str) -> Vec<String> {
     image_config(config)
         .and_then(|object| object.get(field))
         .and_then(Value::as_array)
-        .map(|values| {
+        .map_or_default(|values| {
             values
                 .iter()
                 .filter_map(Value::as_str)
                 .map(str::to_string)
                 .collect()
         })
-        .unwrap_or_default()
 }
 
 fn string_field(config: &Value, field: &str) -> Option<String> {
@@ -510,8 +528,7 @@ fn create_workdir_snapshot(
 fn is_archive_path(path: &Path) -> bool {
     let name = path
         .file_name()
-        .map(|name| name.to_string_lossy().to_ascii_lowercase())
-        .unwrap_or_default();
+        .map_or_default(|name| name.to_string_lossy().to_ascii_lowercase());
     [
         ".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz", ".tar.xz", ".txz",
     ]
@@ -1048,6 +1065,11 @@ impl ImageBuilder for MiniboxImageBuilder {
                         volumes.insert(path, json!({}));
                     }
                 }
+                Instruction::Healthcheck(text) => {
+                    let stage = current.as_mut().context("HEALTHCHECK appears before FROM")?;
+                    let config = image_config_mut(&mut stage.config)?;
+                    config.insert("Healthcheck".to_string(), json!(text.trim()));
+                }
                 Instruction::Copy {
                     srcs,
                     dest,
@@ -1249,8 +1271,8 @@ mod tests {
     use crate::testing::mocks::{MockFilesystem, MockRegistry, MockRuntime};
     use minibox_core::adapters::HostnameRegistryRouter;
     use minibox_core::domain::{
-        BackendRootfsMetadata, BuildConfig, BuildContext, ChildInit, DynImageRegistry,
-        RootfsLayout, RootfsSetup,
+        BackendRootfsMetadata, BuildConfig, BuildContext, ChildInit, ContainerRuntime,
+        DynImageRegistry, RootfsLayout, RootfsSetup, RuntimeCapabilities, SpawnResult,
     };
     use minibox_core::image::manifest::{Descriptor, OciManifest};
     use minibox_core::progress::TokioProgressSink;
@@ -1319,6 +1341,114 @@ mod tests {
         fn pivot_root(&self, _new_root: &Path) -> Result<()> {
             Ok(())
         }
+    }
+
+    /// Runtime test double that records the image ref handed to each RUN step.
+    ///
+    /// VM-backed adapters (smolvm) boot their build machine from this value;
+    /// a missing ref silently falls back to the adapter's default Ubuntu image.
+    #[derive(Debug, Clone)]
+    struct ImageRefRecordingRuntime {
+        inner: MockRuntime,
+        image_refs: Arc<Mutex<Vec<Option<String>>>>,
+    }
+
+    impl ImageRefRecordingRuntime {
+        fn new() -> Self {
+            Self {
+                inner: MockRuntime::new(),
+                image_refs: Arc::new(Mutex::new(Vec::new())),
+            }
+        }
+    }
+
+    minibox_core::as_any!(ImageRefRecordingRuntime);
+
+    #[async_trait]
+    impl ContainerRuntime for ImageRefRecordingRuntime {
+        fn capabilities(&self) -> RuntimeCapabilities {
+            self.inner.capabilities()
+        }
+
+        async fn spawn_process(&self, config: &ContainerSpawnConfig) -> Result<SpawnResult> {
+            self.image_refs
+                .lock()
+                .expect("lock recorded image refs")
+                .push(config.image_ref.clone());
+            self.inner.spawn_process(config).await
+        }
+
+        async fn wait_for_exit(&self, runtime_id: Option<&str>, pid: u32) -> Result<i32> {
+            self.inner.wait_for_exit(runtime_id, pid).await
+        }
+    }
+
+    #[tokio::test]
+    async fn run_steps_carry_base_image_ref_to_vm_backed_runtimes() {
+        let temp_dir = tempfile::TempDir::new().expect("create temp dir");
+        let image_store =
+            Arc::new(ImageStore::new(temp_dir.path().join("images")).expect("create image store"));
+        image_store
+            .store_manifest(
+                "library/debian",
+                "bookworm-slim",
+                &OciManifest {
+                    schema_version: 2,
+                    media_type: String::new(),
+                    config: Descriptor {
+                        media_type: String::new(),
+                        size: 0,
+                        digest: "sha256:config".to_string(),
+                        platform: None,
+                    },
+                    layers: Vec::new(),
+                },
+            )
+            .expect("seed debian base image manifest");
+
+        let context_dir = temp_dir.path().join("context");
+        std::fs::create_dir(&context_dir).expect("create context");
+        std::fs::write(
+            context_dir.join("Dockerfile"),
+            "FROM debian:bookworm-slim\nRUN echo debian\n",
+        )
+        .expect("write Dockerfile");
+
+        let runtime = Arc::new(ImageRefRecordingRuntime::new());
+        let builder = MiniboxImageBuilder::new(
+            Arc::clone(&image_store),
+            temp_dir.path().join("data"),
+            Arc::new(MockFilesystem::new()),
+            Arc::clone(&runtime) as minibox_core::domain::DynContainerRuntime,
+            Arc::new(HostnameRegistryRouter::new(
+                Arc::new(MockRegistry::new()) as DynImageRegistry,
+                std::iter::empty::<(&str, DynImageRegistry)>(),
+            )),
+        );
+        let (progress_tx, _progress_rx) = mpsc::channel(8);
+
+        builder
+            .build_image(
+                &BuildContext {
+                    directory: context_dir,
+                    dockerfile: PathBuf::from("Dockerfile"),
+                },
+                &BuildConfig {
+                    tag: "example/debian:test".to_string(),
+                    build_args: Vec::new(),
+                    no_cache: false,
+                },
+                TokioProgressSink::shared(progress_tx),
+            )
+            .await
+            .expect("build debian fixture");
+
+        let recorded = runtime.image_refs.lock().expect("lock recorded image refs");
+        assert_eq!(
+            recorded.as_slice(),
+            &[Some("debian:bookworm-slim".to_string())],
+            "RUN steps must carry the FROM image ref so VM adapters do not boot their default image"
+        );
     }
 
     #[tokio::test]
@@ -1987,5 +2117,34 @@ CMD ["serve"]
         let (img, tag) = split_image_tag("alpine");
         assert_eq!(img, "alpine");
         assert_eq!(tag, "latest");
+    }
+
+    #[test]
+    fn env_path_interpolation_uses_default_when_undefined() {
+        let variables = BTreeMap::new();
+        assert_eq!(
+            expand_variables("/root/.cargo/bin:${PATH}", &variables),
+            "/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+        );
+    }
+
+    #[tokio::test]
+    async fn env_path_interpolation_is_persisted_for_later_steps() {
+        let (_temp, store, result) = build_fixture(
+            "FROM scratch\nENV PATH=\"/root/.cargo/bin:${PATH}\"\nRUN echo ok\n",
+            &[],
+        )
+        .await;
+        result.expect("build with PATH interpolation");
+        let config: serde_json::Value = serde_json::from_slice(
+            &store
+                .load_config_blob_pub("example/native-stage", "latest")
+                .expect("read image config"),
+        )
+        .expect("parse image config");
+        assert_eq!(
+            config["config"]["Env"][0],
+            format!("PATH=/root/.cargo/bin:{DEFAULT_BUILD_PATH}")
+        );
     }
 }

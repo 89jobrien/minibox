@@ -618,13 +618,7 @@ async fn dispatch(
             message,
             env_overrides,
             cmd_override,
-            // KNOWN GAP (#452): the wire field is accepted for compatibility but
-            // the commit path on this lineage does not yet exclude declared volume
-            // data from the committed image. The `commit_upper_dir_to_image_with_volumes`
-            // implementation that honoured it was replaced by the layer-stack
-            // architecture. Port volume exclusion onto `commit_layer_stack_to_image`
-            // before treating `--include-volumes` as meaningful.
-            include_volumes: _,
+            include_volumes,
         } => {
             handler::handle_commit(
                 container_id,
@@ -633,6 +627,7 @@ async fn dispatch(
                 message,
                 env_overrides,
                 cmd_override,
+                include_volumes,
                 state,
                 deps,
                 tx,
@@ -812,6 +807,16 @@ async fn dispatch(
                 "RunWorkflow",
                 DaemonResponse::Error {
                     message: "RunWorkflow not yet implemented".to_string(),
+                },
+            )
+            .await;
+        }
+        DaemonRequest::GetIsolationCapabilities => {
+            send_terminal_response(
+                &tx,
+                "GetIsolationCapabilities",
+                DaemonResponse::Error {
+                    message: "GetIsolationCapabilities not yet implemented".to_string(),
                 },
             )
             .await;
@@ -1012,6 +1017,7 @@ mod tests {
             (
                 DaemonResponse::ContainerCreated {
                     id: "abc".to_string(),
+                    isolation: None,
                 },
                 false, // non-terminal: ephemeral runs follow with ContainerOutput chunks
             ),
@@ -1163,6 +1169,33 @@ mod tests {
                 },
                 true,
             ),
+            (
+                DaemonResponse::IsolationCapabilities {
+                    service: minibox_core::protocol::IsolationServiceCapabilities {
+                        protocol_version: 1,
+                        default_profile: minibox_core::domain::IsolationProfileId::StandardV1,
+                        compatibility_authorized: false,
+                        runtime: minibox_core::protocol::IsolationRuntimeCapabilities {
+                            supported_profiles: vec![
+                                minibox_core::domain::IsolationProfileId::StandardV1,
+                            ],
+                        },
+                    },
+                },
+                true, // terminal: single handshake response
+            ),
+            (
+                DaemonResponse::IsolationDenied {
+                    denial: minibox_core::protocol::IsolationDenial {
+                        code: minibox_core::protocol::IsolationDenialCode::ProfileNotAuthorized,
+                        profile: Some(minibox_core::domain::IsolationProfileId::CompatibilityV1),
+                        control: None,
+                        adapter: None,
+                        message: "compatibility-v1 not authorized".to_string(),
+                    },
+                },
+                true, // terminal: denial ends the request
+            ),
         ];
 
         for (variant, expected_terminal) in variants {
@@ -1208,6 +1241,8 @@ mod tests {
                 DaemonResponse::PipelineList { .. } => true,
                 DaemonResponse::PipelineDetail { .. } => true,
                 DaemonResponse::CapabilityMatrix { .. } => true,
+                DaemonResponse::IsolationCapabilities { .. } => true,
+                DaemonResponse::IsolationDenied { .. } => true,
             };
         }
     }
@@ -1238,7 +1273,8 @@ mod tests {
         );
         assert!(
             !is_terminal_response(&DaemonResponse::ContainerCreated {
-                id: "abc".to_string()
+                id: "abc".to_string(),
+                isolation: None,
             }),
             "ContainerCreated must be non-terminal (ephemeral runs follow with ContainerOutput)"
         );

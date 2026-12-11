@@ -6,6 +6,15 @@ owner = "89jobrien"
 repo  = "minibox"
 
 [changelog]
+header = """
+# Changelog
+
+All notable changes to minibox are documented here.
+
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+Versions follow [Semantic Versioning](https://semver.org/).
+
+"""
 body = """
 {% if version %}\
     ## {{ version | trim_start_matches(pat="v") }} - {{ timestamp | date(format="%Y-%m-%d") }}
@@ -53,7 +62,7 @@ postprocessors = [
 
 [git]
 conventional_commits     = true
-filter_unconventional    = true
+filter_unconventional    = false
 require_conventional     = false
 split_commits            = false
 protect_breaking_commits = false
@@ -71,6 +80,7 @@ commit_preprocessors = [
 ]
 
 commit_parsers = [
+    { message = "(?i)^merge",              skip  = true                },
     { message = "^feat",                   group = "Features"          },
     { message = "^fix",                    group = "Bug Fixes"         },
     { message = "^refactor",               group = "Refactor"          },
@@ -84,7 +94,7 @@ commit_parsers = [
     { message = "^chore\\(pull\\)",        skip  = true                },
     { message = "^chore|^ci",             group = "Miscellaneous"     },
     { body    = ".*security",             group = "Security"          },
-    { message = "^revert",                group = "Reverts"           },
+    { message = "(?i)^revert",            group = "Reverts"           },
     { message = ".*",                     group = "Other"             },
 ]
 

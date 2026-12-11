@@ -1,5 +1,10 @@
 ---
-source_sha: 583d795681594db0435e7fbc4d196e19edfef358
+title: mbx-CRATE_INVENTORY
+doctype: CRATE_INVENTORY
+project: mbx
+status: active
+created: 2026-05-06
+updated: 2026-12-01
 sources:
   - Cargo.toml
   - crates/minibox-domain
@@ -19,7 +24,8 @@ sources:
   - crates/minibox-cni
   - crates/minibox-tui
   - crates/minibox-signpost
-  - xtask
+  - crates/minibox-decision
+  - xtask/Cargo.toml
 generated: 2026-09-16
 ---
 
@@ -30,15 +36,16 @@ generated: 2026-09-16
 | Crate               | Type       | LOC    | Source files | Test files              | Features                  |
 | ------------------- | ---------- | ------ | ------------ | ----------------------- | ------------------------- |
 | minibox-domain      | lib        | ~6.1k  | 21           | inline                  | test-utils                |
-| minibox-core        | lib        | ~12.6k | 28           | 10 integration + inline | test-utils, fuzzing       |
-| minibox             | lib        | ~21.5k | 71           | 56 integration + inline | test-utils, metrics, otel |
+| minibox-core        | lib        | ~12.6k | 28           | 13 integration + inline | test-utils, fuzzing       |
+| minibox             | lib        | ~21.5k | 71           | 58 integration + inline | test-utils, metrics, otel |
 | minibox-macros      | lib        | ~175   | 9            | 1 integration           | --                        |
-| miniboxd            | bin+lib    | ~1.6k  | 4            | 13 integration + inline | metrics, otel, tailnet    |
+| miniboxd            | bin+lib    | ~1.6k  | 4            | 15 integration + inline | metrics, otel, tailnet    |
 | macbox              | lib        | ~3.6k  | 16           | 5                       | --                        |
 | smolbox             | lib        | ~148   | 4            | 2 integration           | --                        |
 | winbox              | lib        | ~280   | 5            | 1 integration           | --                        |
-| minibox-cli         | bin        | ~3.2k  | 18           | 3 integration + inline  | subprocess-tests, tui     |
+| minibox-cli         | bin        | ~3.2k  | 18           | 4 integration + inline  | subprocess-tests, tui     |
 | minibox-crux-plugin | bin        | ~1.2k  | 2            | 1 integration           | --                        |
+| minibox-decision    | lib        | —      | 2            | inline                  | --                        |
 | minibox-mcp         | lib+bin    | ~1.6k  | 11           | 1 integration           | --                        |
 | minibox-testsuite   | lib+bin    | ~3.7k  | 27           | inline                  | --                        |
 | minibox-bench       | lib        | ~1.4k  | 4 + 8 benches | inline fixture tests   | --                        |
@@ -187,6 +194,8 @@ events, images, search, build, commit, prune, rmi, sandbox, snapshot
 monitor, manifest, verify, diagnose, update, upgrade, and feature-gated `tui`.
 `completions` is handled before clap parsing and so does not appear in `mbx --help`.
 
+**External deps:** semver (release-tag ordering for `mbx upgrade`).
+
 ---
 
 ## minibox-crux-plugin
@@ -196,6 +205,17 @@ rm, pause, resume, image-ls, image-rm) over JSON-RPC stdio for integration with
 the crux agentic DSL runtime.
 
 **Depends on:** minibox-core. The former `crux-plugin` dependency has been removed.
+
+---
+
+## minibox-decision
+
+Typed-question decision models. `DecisionModel` evaluates bounded `Question`s
+(`noul`, `choice`, `score`) about JSON state; `SystemOneClient` targets TypeSafe
+`systemone` servers, including `kev()` and `tev1()`. Request validation enforces
+64 questions / 255 options. Not wired into the container runtime. Not published.
+
+**Depends on:** async-trait, reqwest, serde, serde_json, thiserror.
 
 ---
 
@@ -227,8 +247,9 @@ internally by `cargo xtask test conformance`.
 Dedicated benchmark crate. Leaf crate owning all criterion targets and fixtures; the only
 place where the `test-utils` features of the lib crates are enabled. Run via `just bench` /
 `just bench-check` / `just bench-baseline` (`cargo xtask bench` underneath). Results land in
-`bench/results/` (gitignored); per-env baselines are tracked at
-`bench/baseline.{local,selfhosted,hosted}.json`.
+`bench/results/` (gitignored); no per-env baselines are currently tracked in git, so `--check`
+has nothing to compare against until `just bench-baseline` is run and committed for the relevant
+`--env`.
 
 **Bench targets:** `protocol_codec`, `daemon_dispatch`, `trait_dispatch`, `layer_extract`,
 `image_pull`, plus root-gated Linux benches `linux_rootfs`, `linux_cgroup`, `linux_spawn`.
@@ -248,6 +269,8 @@ reaches `minibox_cni::CniNetworkProvider`, but the `minibox` crate still declare
 `minibox-cni` without wiring it into its adapters (recorded as cargo-machete-ignored
 in `crates/minibox/Cargo.toml`), so the native adapter continues to build its
 bespoke `BridgeNetwork`.
+
+**External deps:** semver (spec-version validation).
 
 ---
 
@@ -285,12 +308,18 @@ test-linux, bump, promote, preflight, doctor, ci-watch, daily-orchestration,
 council, bench, profile, fuzz, borrow-fixtures, nuke-test-state, clean-artifacts,
 cas-add, cas-check.
 
+**External deps:** semver (version parsing in `bump` and `changelog`).
+
 **Subcommand groups:** `test <suite>` (unit, conformance, krun-conformance,
 turmoil, shuttle, property, quickcheck, integration, e2e, system-suite,
 sandbox, gke-profile, gke-adapter), `check <target>` (stale-names,
 protocol-drift, protocol-sites, protocol-variants, adapter-coverage, no-unwrap, repo-clean),
-`docs <action>` (audit, lint, update-date, sync-adapters), `info <target>` (metrics,
+`docs <action>` (audit, audit `--stale`, lint, update-date, sync-adapters), `info <target>` (metrics,
 context, changes), `capabilities verify`.
 
-The tree currently contains 104 tracked `.rs` files under `crates/*/tests/`; use grouped
+`docs audit --stale` prints the git-derived freshness report as JSON on stdout
+and exits non-zero while any living doc is stale. It is the machine-readable
+source used by the docs skill; stamp-only doc commits do not count as fresh.
+
+The tree currently contains 102 tracked `.rs` files directly under `crates/*/tests/` (106 including nested modules); use grouped
 commands such as `cargo xtask test unit` rather than the deprecated `test-unit` aliases.

@@ -1,5 +1,10 @@
 ---
-source_sha: a72281f338bd3ea9b790b77145de108c97281f20
+title: mbx-SECURITY_INVARIANTS
+doctype: SECURITY_INVARIANTS
+project: mbx
+status: active
+created: 2026-05-02
+updated: 2026-12-01
 sources:
   - crates/minibox-core/src/image/layer.rs
   - crates/minibox/src/container/process.rs
@@ -23,7 +28,7 @@ security-critical invariant has been broken.
 
 Reference commits: `8ea4f73` (tar extraction safety), `2fc7036` (symlink rewrite + setuid strip).
 
-Last updated: 2026-09-29
+Last updated: 2026-12-11
 
 ---
 
@@ -131,9 +136,12 @@ daemon socket access.
 **Regression test:**
 | Test name | File |
 |-----------|------|
-| `regression_close_extra_fds_uses_close_range_syscall` | `crates/minibox/tests/security_regression.rs` |
+| `close_extra_fds_closes_fds_above_stderr_and_keeps_stdio` | `crates/minibox/src/container/process.rs` (unit) |
 
-This test inspects the source shape; it does not execute a child and prove the runtime FD table.
+This is a behavioural test: it forks a child, opens real descriptors above stderr,
+invokes `close_extra_fds()`, and checks the resulting descriptor table. The former
+`regression_close_extra_fds_uses_close_range_syscall` source-shape assertion was
+removed because matching source text could pass while the code and comments disagreed.
 
 ---
 
@@ -154,8 +162,14 @@ every container.
 **Regression tests:**
 | Test name | File |
 |-----------|------|
-| `regression_child_init_uses_execve_not_execvp` | `crates/minibox/tests/security_regression.rs` |
-| `regression_envp_built_from_config_env_only` | `crates/minibox/tests/security_regression.rs` |
+| `build_envp_contains_only_declared_vars` | `crates/minibox/src/container/process.rs` (unit) |
+| `build_envp_empty_declaration_yields_no_inherited_env` | `crates/minibox/src/container/process.rs` (unit) |
+| `build_envp_rejects_nul_bytes` | `crates/minibox/src/container/process.rs` (unit) |
+
+These tests assert on the actual `envp` vector passed to `execve`, replacing the former
+source-text assertions (`regression_child_init_uses_execve_not_execvp` and
+`regression_envp_built_from_config_env_only`) that could not detect a mismatch between
+comments and code.
 
 ---
 
@@ -381,8 +395,8 @@ guard is present. Removing or weakening the guard causes the test to fail.
 | 2   | Device node rejection        | `minibox-core/.../layer.rs` entry type check                                                                         | `regression_block_device_node_is_rejected`, `regression_char_device_node_is_rejected`, `mutation_audit_device_node_rejection_exists`                                   | minibox               |
 | 3   | Absolute symlink rewrite     | `minibox-core/.../layer.rs` `relative_path` + `has_parent_dir_component`                                             | `regression_absolute_symlink_with_traversal_is_rejected`, `regression_busybox_applet_symlink_is_rewritten_not_rejected`, `mutation_audit_symlink_rewrite_guard_exists` | minibox               |
 | 4   | Setuid/setgid stripping      | `minibox-core/.../layer.rs` `mode & 0o777`                                                                           | `regression_setuid_bits_stripped_on_extraction`, `mutation_audit_setuid_strip_guard_exists`                                                                            | minibox               |
-| 5   | FD-leak prevention           | `minibox/.../process.rs` `close_extra_fds`                                                                           | `regression_close_extra_fds_uses_close_range_syscall`                                                                                                                  | minibox               |
-| 6   | execve not execvp            | `minibox/.../process.rs` `child_init`                                                                                | `regression_child_init_uses_execve_not_execvp`, `regression_envp_built_from_config_env_only`                                                                           | minibox               |
+| 5   | FD-leak prevention           | `minibox/.../process.rs` `close_extra_fds`                                                                           | `close_extra_fds_closes_fds_above_stderr_and_keeps_stdio`                                                                                                              | minibox               |
+| 6   | execve not execvp            | `minibox/.../process.rs` `child_init`                                                                                | `build_envp_contains_only_declared_vars`, `build_envp_empty_declaration_yields_no_inherited_env`, `build_envp_rejects_nul_bytes`                                       | minibox               |
 | 7   | SO_PEERCRED auth             | `minibox/.../server.rs` `is_authorized`                                                                              | `root_uid_accepted_when_root_required`, `non_root_uid_rejected_when_root_required`, +5 more, `mutation_audit_peercred_guard_called_in_handler`                         | minibox               |
 | 8   | Tar root entry skip          | `minibox-core/.../layer.rs` `"."` / `"./"` check                                                                     | `regression_root_dot_entries_are_silently_skipped`                                                                                                                     | minibox               |
 | 9   | FIFO non-crash               | `minibox-core/.../layer.rs` fallthrough to `unpack_in`                                                               | `regression_fifo_entry_does_not_crash`                                                                                                                                 | minibox               |

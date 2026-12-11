@@ -48,14 +48,17 @@ mod docs_lint;
 mod dotenv;
 mod e2e_local;
 mod feature_matrix_date;
+mod frontmatter;
 mod fuzz;
 mod gates;
+mod gpt;
 mod lint_paths;
 mod preflight;
 mod profile;
 mod promote;
 mod protocol_drift;
 mod protocol_sites;
+mod removal_audit;
 mod sarif;
 mod setup_test_vm;
 mod stale_names;
@@ -436,6 +439,7 @@ fn cmd_check(sh: &Shell, root: &std::path::Path, rest: &[String]) -> Result<()> 
         eprintln!("  adapter-coverage   verify each adapter has integration test files");
         eprintln!("  no-unwrap          scan production code for .unwrap() [--strict]");
         eprintln!("  repo-clean         warn if generated artifacts are tracked by git");
+        eprintln!("  removal-audit <name>   audit for residual references to a deleted component");
         Ok(())
     }
 }
@@ -469,6 +473,12 @@ fn dispatch_check(sh: &Shell, root: &std::path::Path, sub: &str, rest: &[String]
         "repo-clean" => {
             gates::check_repo_cleanliness(sh);
             Ok(())
+        }
+        "removal-audit" => {
+            let name = rest
+                .first()
+                .ok_or_else(|| anyhow::anyhow!("usage: cargo xtask check removal-audit <name>"))?;
+            removal_audit::run(root, name)
         }
         other => bail!("unknown check target: {other}"),
     }
@@ -544,6 +554,7 @@ fn cmd_docs(sh: &Shell, root: &std::path::Path) -> Result<()> {
         eprintln!();
         eprintln!("Actions:");
         eprintln!("  audit [--full] [--strict]   audit docs/core/ facts vs code");
+        eprintln!("  audit --stale                print the derived staleness report as JSON");
         eprintln!("  lint [--sarif <path>]       validate frontmatter + status values");
         eprintln!("  update-date                 rewrite Last-updated stamp in FEATURE_MATRIX");
         eprintln!("  sync-adapters               regenerate manifest-backed adapter tables");
@@ -554,6 +565,11 @@ fn cmd_docs(sh: &Shell, root: &std::path::Path) -> Result<()> {
 fn dispatch_docs(sh: &Shell, root: &std::path::Path, sub: &str) -> Result<()> {
     match sub {
         "audit" => {
+            if env::args().any(|a| a == "--stale") {
+                let report = docs_audit::check_staleness(sh, root)?;
+                println!("{}", serde_json::to_string_pretty(&report)?);
+                return Ok(());
+            }
             let strict = env::args().any(|a| a == "--strict");
             let full = env::args().any(|a| a == "--full");
             let mode = if full {
@@ -605,7 +621,9 @@ fn cmd_info(sh: &Shell, root: &std::path::Path, rest: &[String]) -> Result<()> {
         eprintln!();
         eprintln!("Targets:");
         eprintln!("  metrics [--save]             aggregate crate count, test count, source lines");
-        eprintln!("  context [--save] [--strict] [--validate-all] [--evidence-dir <path>]");
+        eprintln!(
+            "  context [--save] [--strict] [--validate-all] [--record-capabilities] [--evidence-dir <path>]"
+        );
         eprintln!("  changes [<base-ref>]         classify changed paths; emit GHA outputs");
         Ok(())
     }
@@ -638,6 +656,9 @@ fn parse_info_context_args(rest: &[String]) -> Result<context::ContextOptions> {
             "--save" if !options.save => options.save = true,
             "--strict" if !options.strict => options.strict = true,
             "--validate-all" if !options.validate_all => options.validate_all = true,
+            "--record-capabilities" if !options.record_capabilities => {
+                options.record_capabilities = true;
+            }
             "--evidence-dir" if options.evidence_dir.is_none() => {
                 index += 1;
                 let value = rest
@@ -648,7 +669,7 @@ fn parse_info_context_args(rest: &[String]) -> Result<context::ContextOptions> {
             }
             _ => bail!(
                 "usage: cargo xtask info context [--save] [--strict] [--validate-all] \
-                 [--evidence-dir <path>]"
+                 [--record-capabilities] [--evidence-dir <path>]"
             ),
         }
         index += 1;
@@ -825,6 +846,7 @@ mod dispatch_args_tests {
             "--save".to_string(),
             "--strict".to_string(),
             "--validate-all".to_string(),
+            "--record-capabilities".to_string(),
             "--evidence-dir".to_string(),
             "artifacts/evidence".to_string(),
         ])
@@ -832,6 +854,7 @@ mod dispatch_args_tests {
         assert!(parsed.save);
         assert!(parsed.strict);
         assert!(parsed.validate_all);
+        assert!(parsed.record_capabilities);
         assert_eq!(
             parsed.evidence_dir,
             Some(std::path::PathBuf::from("artifacts/evidence"))
@@ -841,6 +864,10 @@ mod dispatch_args_tests {
             vec!["--save".to_string(), "--save".to_string()],
             vec!["--strict".to_string(), "--strict".to_string()],
             vec!["--validate-all".to_string(), "--validate-all".to_string()],
+            vec![
+                "--record-capabilities".to_string(),
+                "--record-capabilities".to_string(),
+            ],
             vec!["--evidence-dir".to_string()],
             vec!["--evidence-dir".to_string(), "--strict".to_string()],
             vec!["positional".to_string()],
@@ -897,7 +924,13 @@ mod dispatch_args_tests {
                 .expect("CLI schema should parse");
         let info_args =
             &schema["\u{24}defs"]["commands"]["info"]["properties"]["args"]["properties"];
-        for flag in ["save", "strict", "validate_all", "evidence_dir"] {
+        for flag in [
+            "save",
+            "strict",
+            "validate_all",
+            "record_capabilities",
+            "evidence_dir",
+        ] {
             assert!(info_args.get(flag).is_some(), "schema omits {flag:?}");
         }
         let docs_actions =

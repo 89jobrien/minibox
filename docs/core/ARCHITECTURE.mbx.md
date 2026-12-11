@@ -1,5 +1,10 @@
 ---
-source_sha: f5481a9482fbb04690db6b7a52ee8eca9c5fe5e9
+title: mbx-ARCHITECTURE
+doctype: ARCHITECTURE
+project: mbx
+status: active
+created: 2026-05-06
+updated: 2026-12-01
 sources:
   - Cargo.toml
   - crates/minibox-domain
@@ -17,8 +22,10 @@ sources:
   - crates/minibox-bench
   - crates/minibox-cni
   - crates/minibox-tui
+  - crates/minibox-signpost
+  - crates/minibox-decision
   - crates/ail
-  - xtask
+  - xtask/Cargo.toml
 generated: 2026-09-16
 ---
 
@@ -40,12 +47,14 @@ generated: 2026-09-16
 > `minibox-cni` and `minibox-tui`).
 > Updated 2026-08-26: extracted the pure `minibox-domain` dependency ring and
 > added an enforced domain -> core -> runtime dependency direction.
+> Updated 2026-11-06: vz adapter moved to experimental — booted end-to-end via a
+> pinned EFI disk image (see `docs/designs/2026-10-22-vz-efi-boot-design.md`).
 
 ## Workspace Overview
 
-18 workspace members (17 crates + xtask), Rust 2024 edition, workspace version 0.34.1.
+19 workspace members (18 crates + xtask), Rust 2024 edition, workspace version 0.34.1.
 
-<!-- fact:crate_count=17 -->
+<!-- fact:crate_count=18 -->
 <!-- fact:workspace_version=0.34.1 -->
 
 ```text
@@ -67,6 +76,7 @@ minibox-bench           (bench crate, ~1.2k LOC) — Criterion benchmarks over m
 minibox-cni             (lib) — CNI plugin exec protocol and chain orchestration
 minibox-tui             (lib) — read-only TUI dashboard (ratatui + crossterm), used by `mbx tui`
 minibox-signpost        (lib) — macOS `os_signpost` intervals for `cargo xtask profile native`
+minibox-decision        (lib, experimental) — typed-question `DecisionModel` + `SystemOneClient`; not wired into runtime
 ail                     (bin, stub) — placeholder crate, no dependencies, minimal implementation
 xtask                   (dev tool, ~5k LOC) — CI gates, test runners, bench, VM image build
 
@@ -95,6 +105,7 @@ minibox-macros          (declarative macros, ~300 LOC) — no workspace dependen
 | minibox-cni         | minibox-core                                                  |
 | minibox-tui         | minibox-core                                                  |
 | minibox-signpost    | --                                                             |
+| minibox-decision    | --                                                             |
 | ail                 | --                                                             |
 | xtask               | (standalone)                                                  |
 
@@ -105,6 +116,11 @@ higher-numbered ring (`xtask/src/architecture.rs:72`). Every other crate,
 including `macbox`, `winbox`, `smolbox`, and `miniboxd`, has no ring and is
 therefore skipped by the ring check. The tiering shown above is a convention the
 inner three honor, not a rule the gate enforces across the whole workspace.
+
+Version comparison is likewise centralized: the `semver` crate is a workspace
+dependency, and `mbx upgrade`, `xtask` bump/changelog, and CNI spec-version
+validation all parse through it. No crate hand-rolls `MAJOR.MINOR.PATCH` splitting
+or string-equality version checks.
 
 ---
 
@@ -230,7 +246,7 @@ HandlerDependencies
 
 ## Protocol (JSON-over-newline on Unix socket)
 
-31 request variants, 30 response variants. Canonical source:
+32 request variants, 32 response variants. Canonical source:
 `crates/minibox-core/src/protocol.rs`.
 
 ### DaemonRequest Variants
@@ -239,7 +255,8 @@ Run, Stop, PauseContainer, ResumeContainer, Remove, List, Pull, LoadImage,
 Exec, SendInput, ResizePty, Push, Commit, Build, SubscribeEvents, Prune,
 ListImages, SearchImages, RemoveImage, ContainerLogs, RunPipeline, SaveSnapshot,
 RestoreSnapshot, ListSnapshots, Update, GetManifest, VerifyManifest,
-ListPipelines, ShowPipeline, GetCapabilities, RunWorkflow
+ListPipelines, ShowPipeline, GetCapabilities, RunWorkflow,
+GetIsolationCapabilities
 
 ### DaemonResponse Variants
 
@@ -250,13 +267,19 @@ when variants are added.
 ContainerPaused, ContainerResumed, ImageLoaded, ImageList, SearchResults,
 BuildComplete, Pruned, PipelineComplete, PipelineList, PipelineDetail,
 SnapshotSaved, SnapshotRestored, SnapshotList, Manifest, VerifyResult,
-WorkflowComplete, CapabilityMatrix
+WorkflowComplete, CapabilityMatrix, IsolationCapabilities, IsolationDenied
 
 **Non-terminal** (streaming): ContainerCreated, ContainerOutput, ExecStarted,
 PushProgress, BuildOutput, Event, LogLine, UpdateProgress, WorkflowStepComplete
 
 `ContainerCreated` is deliberately non-terminal: an ephemeral run sends it, then
 `ContainerOutput` chunks, then a terminal `ContainerStopped`.
+
+Protocol evolution is guarded from three sides: protocol-shape tests in
+`crates/minibox-core/tests/protocol_evolution.rs`, the canonical
+`DaemonResponse::is_terminal()` classification in `protocol.rs`, and the
+`protocol-variants` xtask check for variants with no handler site. A new variant
+must be added to all three before `cargo xtask verify` can pass.
 
 ---
 

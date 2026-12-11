@@ -3,7 +3,6 @@ pipeline: minibox_cargo_fmt
 # Run: crux run .crux/cargo-fmt.crux
 # With specific file: crux run .crux/cargo-fmt.crux --input '{"file":"src/main.rs"}'
 budget: { calls: 4 }
-
 steps:
   - step: fmt
     handler: shell::capture
