@@ -1,5 +1,10 @@
 ---
-source_sha: f5481a9482fbb04690db6b7a52ee8eca9c5fe5e9
+title: mbx-ABOUT
+doctype: ABOUT
+project: mbx
+status: active
+created: 2026-03-15
+updated: 2026-12-01
 sources:
   - Cargo.toml
   - crates/minibox-domain
@@ -17,7 +22,8 @@ sources:
   - crates/minibox-cni
   - crates/minibox-tui
   - crates/ail
-  - xtask
+  - crates/minibox-decision
+  - xtask/Cargo.toml
 generated: 2026-09-16
 ---
 
@@ -27,7 +33,7 @@ A container runtime written in Rust. Daemon/CLI split, OCI image pulling, Linux 
 isolation, cgroups v2 resource limits, and overlay filesystem support. Hexagonal architecture
 keeps adapter suites swappable at startup with no recompile.
 
-**Status:** Active development — `v0.33.0`. Linux runs natively and is production-ready; macOS feels like native but requires `smolvm`
+**Status:** Active development — `v0.34.1`. Linux runs natively and is production-ready; macOS feels like native but requires `smolvm`
 (VM-backed). See the [Platform Support](#platform-support) table.
 
 ---
@@ -52,6 +58,8 @@ structured tracing, property testing.
 - Bind mounts and privileged mode — `-v`/`--mount`, `--privileged`
 - Log capture — `mbx logs <id>` for stored stdout/stderr
 - Container events — `mbx events` streams lifecycle events
+- CLI self-update — `mbx upgrade` orders versions with semver precedence, so it refuses
+  downgrades and pre-release regressions and ignores `+build` metadata
 
 ### Experimental-ish
 
@@ -105,9 +113,9 @@ sudo ./target/release/mbx rm <id>
 
 ## Architecture
 
-16 crates plus `xtask` (17 workspace members), Rust 2024 edition:
+18 crates plus `xtask` (19 workspace members), Rust 2024 edition:
 
-```
+```text
 minibox-macros          declarative macros (as_any!, adapt!)
     ^
 minibox-domain          pure domain values, policies, events, and ports
@@ -127,6 +135,8 @@ minibox-testsuite       conformance test harness for adapter trait contracts
 minibox-bench           benchmark crate
 minibox-cni             feature-gated CNI execution for native bridge networking
 minibox-tui             read-only terminal dashboard, used by feature-gated `mbx tui`
+minibox-signpost        macOS os_signpost intervals for `cargo xtask profile native`
+minibox-decision        typed-question decision models; standalone, not wired into runtime
 ail                     placeholder crate
 xtask                   CI gates, test runners, bench, VM image build
 ```
@@ -138,7 +148,7 @@ Tests use mock adapters — no real HTTP or filesystem required.
 **Async/sync boundary.** Tokio handles socket I/O. Container operations (fork/clone/exec) run
 in `spawn_blocking` to avoid blocking the runtime.
 
-**Protocol.** JSON-over-newline on a Unix socket. 30 request variants, 29 response variants.
+**Protocol.** JSON-over-newline on a Unix socket. 32 request variants, 32 response variants.
 Canonical source: `crates/minibox-core/src/protocol.rs`.
 
 Full architecture reference: [`ARCHITECTURE`](ARCHITECTURE.mbx.md).
@@ -249,16 +259,16 @@ Issues and PRs are welcome. A few things to know before contributing:
 
 ## Roadmap
 
-| Feature                | Status                                |
-| ---------------------- | ------------------------------------- |
-| Bridge networking      | Experimental                          |
-| OCI push/commit/build  | Experimental                          |
-| macOS VZ.framework     | Restored behind `vz`; boot blocked    |
-| Seccomp / capabilities | Planned                               |
-| Rootless support       | Planned                               |
-| Port forwarding / DNS  | Implemented for native bridge mode    |
-| Windows (WSL2)         | Planned                               |
-| MCP control surface    | MCP stdio server implemented          |
+| Feature                | Status                                                                 |
+| ---------------------- | ---------------------------------------------------------------------- |
+| Bridge networking      | Experimental                                                           |
+| OCI push/commit/build  | Experimental                                                           |
+| macOS VZ.framework     | Restored behind `vz`; boots via EFI path (experimental, not yet fully verified) |
+| Seccomp / capabilities | Planned                                                                |
+| Rootless support       | Planned                                                                |
+| Port forwarding / DNS  | Implemented for native bridge mode                                     |
+| Windows (WSL2)         | Planned                                                                |
+| MCP control surface    | MCP stdio server implemented                                           |
 
 Full details: [`ROADMAP`](ROADMAP.mbx.md).
 

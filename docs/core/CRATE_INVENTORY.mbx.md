@@ -1,5 +1,10 @@
 ---
-source_sha: 583d795681594db0435e7fbc4d196e19edfef358
+title: mbx-CRATE_INVENTORY
+doctype: CRATE_INVENTORY
+project: mbx
+status: active
+created: 2026-05-06
+updated: 2026-12-01
 sources:
   - Cargo.toml
   - crates/minibox-domain
@@ -18,7 +23,9 @@ sources:
   - crates/ail
   - crates/minibox-cni
   - crates/minibox-tui
-  - xtask
+  - crates/minibox-signpost
+  - crates/minibox-decision
+  - xtask/Cargo.toml
 generated: 2026-09-16
 ---
 
@@ -29,21 +36,23 @@ generated: 2026-09-16
 | Crate               | Type       | LOC    | Source files | Test files              | Features                  |
 | ------------------- | ---------- | ------ | ------------ | ----------------------- | ------------------------- |
 | minibox-domain      | lib        | ~6.1k  | 21           | inline                  | test-utils                |
-| minibox-core        | lib        | ~12.6k | 28           | 10 integration + inline | test-utils, fuzzing       |
-| minibox             | lib        | ~21.5k | 71           | 56 integration + inline | test-utils, metrics, otel |
+| minibox-core        | lib        | ~12.6k | 28           | 13 integration + inline | test-utils, fuzzing       |
+| minibox             | lib        | ~21.5k | 71           | 58 integration + inline | test-utils, metrics, otel |
 | minibox-macros      | lib        | ~175   | 9            | 1 integration           | --                        |
-| miniboxd            | bin+lib    | ~1.6k  | 4            | 13 integration + inline | metrics, otel, tailnet    |
+| miniboxd            | bin+lib    | ~1.6k  | 4            | 15 integration + inline | metrics, otel, tailnet    |
 | macbox              | lib        | ~3.6k  | 16           | 5                       | --                        |
 | smolbox             | lib        | ~148   | 4            | 2 integration           | --                        |
 | winbox              | lib        | ~280   | 5            | 1 integration           | --                        |
-| minibox-cli         | bin        | ~3.2k  | 18           | 3 integration + inline  | subprocess-tests, tui     |
+| minibox-cli         | bin        | ~3.2k  | 18           | 4 integration + inline  | subprocess-tests, tui     |
 | minibox-crux-plugin | bin        | ~1.2k  | 2            | 1 integration           | --                        |
+| minibox-decision    | lib        | —      | 2            | inline                  | --                        |
 | minibox-mcp         | lib+bin    | ~1.6k  | 11           | 1 integration           | --                        |
 | minibox-testsuite   | lib+bin    | ~3.7k  | 27           | inline                  | --                        |
 | minibox-bench       | lib        | ~1.4k  | 4 + 8 benches | inline fixture tests   | --                        |
 | ail                 | bin        | ~4     | 1            | 0                       | --                        |
-| minibox-cni         | lib        | —      | —            | integration + inline    | --                        |
+| minibox-cni         | lib+2 bins | —      | —            | integration + inline    | --                        |
 | minibox-tui         | lib        | —      | —            | inline                  | --                        |
+| minibox-signpost    | lib        | ~200   | 1            | inline                  | macos-signposts           |
 | xtask               | bin        | ~5k    | 35           | 0                       | --                        |
 
 **Estimated total:** run `cargo xtask info metrics` for the current workspace
@@ -101,7 +110,8 @@ implementations + daemon server/handler/state + testing infrastructure.
   (vf, hcs, wsl2, docker_desktop), mocks
 - `daemon/`: handler/ (HandlerDependencies, request routing), server.rs
   (Unix socket listener, SO_PEERCRED auth), state.rs (DaemonState),
-  telemetry.rs, network_lifecycle.rs
+  telemetry/ (module directory: `mod.rs`, `noop.rs`, `traces.rs`,
+  `prometheus_adapter.rs`, `server.rs`), network_lifecycle.rs
 - `image/` (re-exported from minibox-core)
 - `testing/`: mocks/, fixtures/, helpers/, backend/, capability
 
@@ -129,8 +139,10 @@ builder).
 Daemon binary. Platform-dispatches: Unix (Linux + macOS) -> `run_daemon()`,
 Windows -> `winbox::start()`.
 
-**Key modules:** `adapter_registry.rs` (AdapterSuite enum, env-based
-selection), `listener.rs` (UnixServerListener).
+**Key modules:** `adapter_registry.rs` (re-export shim only —
+`pub use minibox_core::adapter_registry::*`; the `AdapterSuite` enum and
+`adapter_from_env` live in `crates/minibox-core/src/adapter_registry.rs`),
+`listener.rs` (UnixServerListener), `config.rs`.
 
 **Adapter suites:** native, gke, colima, smolvm (default), krun (fallback), plus the
 feature-gated VZ startup path (currently blocked during VM boot).
@@ -176,9 +188,13 @@ path), `preflight.rs` (detection stubs).
 CLI client. Connects to daemon via Unix socket, sends JSON requests, streams
 responses.
 
-**Subcommands:** run, ps, stop, pause, resume, rm, pull, exec, logs, events,
-prune, rmi, sandbox, snapshot (save/restore/list), pipeline (run/list/show),
-load, doctor, manifest, verify, diagnose, update, upgrade, completions, and feature-gated `tui`.
+**Subcommands:** run, ps, stop, pause, resume, rm, pull, push, exec, logs,
+events, images, search, build, commit, prune, rmi, sandbox, snapshot
+(save/restore/list), pipeline (run/list/show), load, doctor, capabilities,
+monitor, manifest, verify, diagnose, update, upgrade, and feature-gated `tui`.
+`completions` is handled before clap parsing and so does not appear in `mbx --help`.
+
+**External deps:** semver (release-tag ordering for `mbx upgrade`).
 
 ---
 
@@ -189,6 +205,17 @@ rm, pause, resume, image-ls, image-rm) over JSON-RPC stdio for integration with
 the crux agentic DSL runtime.
 
 **Depends on:** minibox-core. The former `crux-plugin` dependency has been removed.
+
+---
+
+## minibox-decision
+
+Typed-question decision models. `DecisionModel` evaluates bounded `Question`s
+(`noul`, `choice`, `score`) about JSON state; `SystemOneClient` targets TypeSafe
+`systemone` servers, including `kev()` and `tev1()`. Request validation enforces
+64 questions / 255 options. Not wired into the container runtime. Not published.
+
+**Depends on:** async-trait, reqwest, serde, serde_json, thiserror.
 
 ---
 
@@ -220,8 +247,9 @@ internally by `cargo xtask test conformance`.
 Dedicated benchmark crate. Leaf crate owning all criterion targets and fixtures; the only
 place where the `test-utils` features of the lib crates are enabled. Run via `just bench` /
 `just bench-check` / `just bench-baseline` (`cargo xtask bench` underneath). Results land in
-`bench/results/` (gitignored); per-env baselines are tracked at
-`bench/baseline.{local,selfhosted,hosted}.json`.
+`bench/results/` (gitignored); no per-env baselines are currently tracked in git, so `--check`
+has nothing to compare against until `just bench-baseline` is run and committed for the relevant
+`--env`.
 
 **Bench targets:** `protocol_codec`, `daemon_dispatch`, `trait_dispatch`, `layer_extract`,
 `image_pull`, plus root-gated Linux benches `linux_rootfs`, `linux_cgroup`, `linux_spawn`.
@@ -235,8 +263,14 @@ place where the `test-utils` features of the lib crates are enabled. Run via `ju
 
 ## minibox-cni
 
-CNI plugin exec protocol and chain orchestration. The native bridge path uses it when `miniboxd`
-is built with the opt-in `cni` feature.
+CNI plugin exec protocol and chain orchestration. Ships two binaries,
+`minibox-cni-bridge` and `minibox-cni-verify`. `miniboxd`'s opt-in `cni` feature
+reaches `minibox_cni::CniNetworkProvider`, but the `minibox` crate still declares
+`minibox-cni` without wiring it into its adapters (recorded as cargo-machete-ignored
+in `crates/minibox/Cargo.toml`), so the native adapter continues to build its
+bespoke `BridgeNetwork`.
+
+**External deps:** semver (spec-version validation).
 
 ---
 
@@ -244,6 +278,17 @@ is built with the opt-in `cni` feature.
 
 Read-only Ratatui dashboard for container status and lifecycle events. Published as a library and
 used by `minibox-cli` only when its `tui` feature is enabled.
+
+---
+
+## minibox-signpost
+
+macOS `os_signpost` interval instrumentation, used by `minibox` and `macbox`.
+Isolated in its own crate so that `minibox-core` keeps zero OS dependencies.
+Real signpost emission is behind the non-default `macos-signposts` feature,
+which pulls in Apple's Swift-bridged `apple-log` crate; `span()` is a no-op
+when no profiler is attached, and `Span` is zero-sized on non-macOS targets.
+Consumed by `cargo xtask profile native`.
 
 ---
 
@@ -263,12 +308,18 @@ test-linux, bump, promote, preflight, doctor, ci-watch, daily-orchestration,
 council, bench, profile, fuzz, borrow-fixtures, nuke-test-state, clean-artifacts,
 cas-add, cas-check.
 
+**External deps:** semver (version parsing in `bump` and `changelog`).
+
 **Subcommand groups:** `test <suite>` (unit, conformance, krun-conformance,
 turmoil, shuttle, property, quickcheck, integration, e2e, system-suite,
 sandbox, gke-profile, gke-adapter), `check <target>` (stale-names,
 protocol-drift, protocol-sites, protocol-variants, adapter-coverage, no-unwrap, repo-clean),
-`docs <action>` (audit, lint, update-date, sync-adapters), `info <target>` (metrics,
-context, changes).
+`docs <action>` (audit, audit `--stale`, lint, update-date, sync-adapters), `info <target>` (metrics,
+context, changes), `capabilities verify`.
 
-The tree currently contains 96 integration test files under `crates/*/tests/`; use grouped
+`docs audit --stale` prints the git-derived freshness report as JSON on stdout
+and exits non-zero while any living doc is stale. It is the machine-readable
+source used by the docs skill; stamp-only doc commits do not count as fresh.
+
+The tree currently contains 102 tracked `.rs` files directly under `crates/*/tests/` (106 including nested modules); use grouped
 commands such as `cargo xtask test unit` rather than the deprecated `test-unit` aliases.

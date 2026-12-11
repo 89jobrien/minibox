@@ -117,6 +117,10 @@ const SURFACES: &[Surface] = &[
         name: "typestate",
         path: "crates/minibox-core/src/typestate.rs",
     },
+    Surface {
+        name: "build-protocol",
+        path: "crates/minibox-core/src/protocol.rs",
+    },
 ];
 
 #[derive(Debug, Clone, Copy)]
@@ -688,6 +692,7 @@ mod tests {
             "error-types",
             "client-api",
             "typestate",
+            "build-protocol",
         ];
         let tracked: Vec<&str> = SURFACES.iter().map(|s| s.name).collect();
         for name in &expected {

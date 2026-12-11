@@ -1,5 +1,10 @@
 ---
-source_sha: f5481a9482fbb04690db6b7a52ee8eca9c5fe5e9
+title: mbx-GOTCHAS
+doctype: GOTCHAS
+project: mbx
+status: active
+created: 2026-06-13
+updated: 2026-12-01
 sources:
   - crates/minibox/src/lib.rs
   - crates/minibox-macros
@@ -16,7 +21,7 @@ generated: 2026-09-16
 
 # Gotchas and Non-Obvious Patterns
 
-Last updated: 2026-09-29
+Last updated: 2026-12-11
 
 Deep reference for debugging container init, cgroups, proptest, macros, and protocol edges.
 For Rust coding conventions see `.claude/rules/rust-patterns.md`.
@@ -31,10 +36,15 @@ For Rust coding conventions see `.claude/rules/rust-patterns.md`.
 - **Crate extraction + dev-deps**: When moving types to a new crate, check `tests/` files in
   the source crate — they may directly use crates that were previously transitive (e.g. `sha2`).
   Add them explicitly to `[dev-dependencies]` or `cargo nextest` will catch it at push time.
-- **Subprocess tests**: Use `Command::from_std(std::process::Command::new(find_minibox()))` +
-  `MINIBOX_TEST_BIN_DIR` env var — never `Command::cargo_bin()`, which triggers a full
-  recompile. Gate with `#![cfg(all(unix, feature = "subprocess-tests"))]`; run via
+- **Subprocess tests**: For daemon-backed CLI e2e tests, use
+  `Command::from_std(std::process::Command::new(find_minibox()))` + the
+  `MINIBOX_TEST_BIN_DIR` env var — never the legacy `Command::cargo_bin()`, which triggers a
+  full recompile. Gate with `#![cfg(all(unix, feature = "subprocess-tests"))]`; run via
   `just test-cli-subprocess`.
+- **CLI conformance binaries**: `crates/mbx/tests/conformance_cli.rs` uses
+  `assert_cmd::cargo::cargo_bin_cmd!("mbx")`. The macro resolves the binary at compile time
+  and works under nextest without the recompilation trap above; do not replace it with a
+  hand-built target path.
 - **`minibox::testing` import path** (`crates/minibox/src/lib.rs:80`) — `pub mod testing;`
   is gated behind `#[cfg(feature = "test-utils")]`. Enable with `--features test-utils` (or
   the workspace's default dev-profile) to import `minibox::testing::mocks::*`,
@@ -87,6 +97,12 @@ For Rust coding conventions see `.claude/rules/rust-patterns.md`.
 - **`#[serde(default)]` for backward-compatible additions** — New fields on `DaemonRequest`
   variants must use `#[serde(default)]` so existing clients that omit the field continue to
   work.
+- **Build protocol path** — `mbx build` sends `DaemonRequest::Build`; the handler streams
+  `BuildOutput` and then exactly one terminal `BuildComplete` or error. Conformance coverage
+  lives in `minibox-testsuite/src/build_capability.rs`, and the protocol drift surface must be
+  updated with the request shape. The `build_handler_tests` module is currently a TODO in
+  `handler/image.rs` pending mock infrastructure, so do not cite handler unit tests as
+  build coverage today.
 - **Silent channel-send discards are a bug** — never `let _ = tx.send(...).await`. Use
   `if tx.send(...).await.is_err() { warn!(...) }` so dropped connections are observable.
 - **Stale rust-analyzer diagnostics** — use `cargo check -p <crate>` as source of truth, not
@@ -103,9 +119,25 @@ file's module doc for the authoritative flow. Summary, grounded in the current c
 
 - **Valid values** (`adapter_registry::VALID_ADAPTERS`): `native`, `gke`, `colima`, `smolvm`,
   `krun`, and feature-gated `vz`. `native`/`gke` are compiled only on Linux; the normal Unix
-  VM adapters are available according to their platform gates; VZ requires macOS plus `vz` and
-  is currently nonfunctional because VM boot fails. See per-adapter descriptions in
+  VM adapters are available according to their platform gates; VZ is experimental — the guest
+  boots through firmware, GRUB, kernel, and initramfs to a virtiofs-mounted root on macOS
+  26.x via the EFI path (see the VZ boot triage entry below), but remains opt-in and
+  unverified for full agent traffic. See per-adapter descriptions in
   `adapter_registry::all_adapters()`.
+- **VZ boot triage** — the EFI boot path (`crates/macbox/src/vz/boot.rs`, `vm.rs`) diagnoses
+  which stage failed by what the serial console shows, not by the generic `code=1` the
+  framework returns for almost any failure below it. `wait_for_running` appends a remediation
+  trailer naming the three likeliest causes whenever the completion handler's error contains
+  `"code=1"`; `EfiBootAssets::check_boot_assets()` catches a missing/mismatched ESP before the
+  VM ever starts. Use this table to go from symptom to cause once a VM is actually running:
+
+  | Symptom (serial console)                     | Cause                                                  |
+  | ---------------------------------------------- | -------------------------------------------------------- |
+  | No output at all, `code=1` at start            | Entitlement / start refused before firmware ran — run `just sign-vz`. |
+  | Firmware banner, then "no bootable device"     | ESP layout wrong; `BOOTAA64.EFI` not at the expected path — rebuild with `just build-vm-image --force`. |
+  | GRUB prompt or `error: file not found`         | `grub.cfg` paths or the kernel/initrd are missing from the ESP — rebuild the image. |
+  | Kernel panic, `VFS: Unable to mount root fs`   | `minibox-rootfs` virtiofs tag absent or kernel cmdline drift. |
+  | Boots, agent unreachable on vsock              | Guest init changed; not a boot-loader problem — check `minibox-agent` inside the image. |
 - **Unset `MINIBOX_ADAPTER`** — `adapter_from_env()` probes for the `smolvm` binary on PATH
   (`smolvm --version`). If found, uses `smolvm` (`DEFAULT_ADAPTER_SUITE`). If absent, silently
   falls back to `FALLBACK_ADAPTER_SUITE`: `native` on Linux, `krun` on macOS/other.
@@ -130,17 +162,23 @@ file's module doc for the authoritative flow. Summary, grounded in the current c
 Several one-off design/plan documents were deleted or consolidated during doc cleanups
 (`8377af53` pruned `docs/superpowers/plans/*`, `1d3a3579` archived stale plan statuses,
 and `109a9683` removed the then-current `docs/notes/` content; new notes have since been
-added there). The flat `docs/*.md` files that used to hold canonical
-reference content (`docs/FEATURE_MATRIX.md`, `docs/ARCHITECTURE.md`, `docs/GOTCHAS.md`, etc.)
-were also renamed to `docs/core/*.mbx.md` — if a link or search result points at an old flat
-`docs/<NAME>.md` path or a `docs/superpowers/...` path that 404s, the canonical replacement is
-almost always the matching `docs/core/<NAME>.mbx.md` file. Start from the "Read First" list in
-`CLAUDE.md` for the current canonical doc set.
+added there, and plans/specs now live in `docs/plans/` and `docs/specs/`). The flat
+`docs/*.md` files that used to hold canonical reference content were moved to
+`docs/core/*.mbx.md`; a few flat stubs such as `docs/FEATURE_MATRIX.md` survive as
+one-line pointers to their `docs/core/` replacement. If a link or search result points at
+an old flat `docs/<NAME>.md` path or a `docs/superpowers/...` path that 404s, the canonical
+replacement is almost always the matching `docs/core/<NAME>.mbx.md` file. Start from the
+"Read First" list in `AGENTS.md` for the current canonical doc set — `CLAUDE.md` is only a
+pointer to `AGENTS.md`.
 
 ## macbox
 
 - **Package versus binary name** — the package is `minibox-cli` and its binary is `mbx`.
   The `macbox` crate was never named `mbx`; references to an `mbx` package are stale.
+- **VZ guest init files** — `crates/macbox/src/vz/agent_init.rs` was removed. `cargo xtask
+  build-vm-image` now generates the guest init files in `xtask/src/vm_image.rs`, while
+  `minibox_core::vm_boot::KERNEL_RELEASE` remains the shared module-path contract between the
+  image builder and guest init. Do not look for the old `agent_init` module.
 
 ## Container Init (`filesystem.rs` / `process.rs`)
 
@@ -153,7 +191,12 @@ almost always the matching `docs/core/<NAME>.mbx.md` file. Start from the "Read 
   `mount("", "/", MS_REC|MS_PRIVATE)` before the bind-mount.
 - **`close_extra_fds` uses `close_range(2)` fast path** — tries syscall first (kernel 5.9+).
   Falls back to `/proc/self/fd` iteration which must collect FD numbers into a `Vec` before
-  closing (iterating and closing in the loop would close `ReadDir`'s own FD).
+  closing (iterating and closing in the loop would close `ReadDir`'s own FD). The behavioral
+  test `close_extra_fds_closes_fds_above_stderr_and_keeps_stdio` pins the real descriptor
+  table; do not replace it with source-text matching.
+- **`no_new_privs` is set by the mount filter** — `child_init` installs the mount-immutability
+  seccomp filter before exec; that filter sets `PR_SET_NO_NEW_PRIVS`, so a separate
+  no-new-privs call is not required on this path.
 - **Absolute symlink rewrite in `layer.rs`** — `strip_prefix("/")` gives a path relative to
   the container root, not the symlink's directory. Use `relative_path(entry_dir, abs_target)`
   to get the correct relative target; otherwise busybox applet symlinks break.

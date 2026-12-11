@@ -1,5 +1,10 @@
 ---
-source_sha: a72281f338bd3ea9b790b77145de108c97281f20
+title: mbx-MUTATION_AUDIT
+doctype: MUTATION_AUDIT
+project: mbx
+status: active
+created: 2026-06-13
+updated: 2026-12-01
 sources:
   - crates/minibox-core/src/image/layer.rs
   - crates/minibox/src/daemon/server.rs
@@ -19,6 +24,8 @@ listed with a pass/fail verdict: **PASS** means at least one test exists that
 would fail if the guard were deleted or inverted; **FAIL** means no such test
 was found.
 
+Last updated: 2026-12-11
+
 All tests referenced below are in the module's own `#[cfg(test)]` block unless
 otherwise noted. Totals cover the seven modules listed below; the mount-remount seccomp filter
 is audited separately in `SECURITY_INVARIANTS.mbx.md` and is not included here.
@@ -33,10 +40,10 @@ is audited separately in `SECURITY_INVARIANTS.mbx.md` and is not included here.
 | `daemon/server.rs` (`is_authorized`, frames) | 6              | 6      | 0     |
 | `miniboxd/src/main.rs` (socket mode)         | 2              | 0      | 2     |
 | `domain/execution_manifest.rs`               | 5              | 5      | 0     |
-| `container/process.rs`                       | 5              | 4      | 1     |
+| `container/process.rs`                       | 5              | 5      | 0     |
 | `image/registry.rs`                          | 8              | 8      | 0     |
 | `adapters/ghcr.rs`                           | 6              | 5      | 1     |
-| **Totals**                                   | **45**         | **41** | **4** |
+| **Totals**                                   | **45**         | **42** | **3** |
 
 ---
 
@@ -135,15 +142,15 @@ is audited separately in `SECURITY_INVARIANTS.mbx.md` and is not included here.
 
 ### `close_extra_fds`
 
-| Guard / step                                                                               | Test                                                                                                                                                        | Verdict |
-| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `close_range(3, u32::MAX, 0)` fast path or `/proc/self/fd` fallback executes without panic | No test directly exercises `close_extra_fds`; it is called inside `child_init` which is Linux-only and runs post-`clone(2)`. The function has no unit test. | FAIL    |
+| Guard / step                                                                               | Test                                                                                                                                                                         | Verdict |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `close_range(3, u32::MAX, 0)` fast path or `/proc/self/fd` fallback closes FDs above stderr | `close_extra_fds_closes_fds_above_stderr_and_keeps_stdio` forks a child, opens real descriptors above stderr, calls the real function, and checks the resulting FD table. | PASS    |
 
 ### `child_init` — `execve` (not `execvp`)
 
 | Guard / step                                                                  | Test                                                                                                                                                                                                                                                | Verdict       |
 | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| `execve` called with explicit `envp` (not `execvp` which inherits parent env) | Code inspection confirms `nix::unistd::execve` is used. No test can directly verify the syscall used post-clone, but the import `use nix::unistd::execve` and the absence of `execvp` in the file provide static assurance. No runtime test exists. | PASS (static) |
+| `execve` called with explicit `envp` (not `execvp` which inherits parent env) | `build_envp_contains_only_declared_vars`, `build_envp_empty_declaration_yields_no_inherited_env`, and `build_envp_rejects_nul_bytes` assert the actual `envp` vector; source review confirms `child_init` passes it to `nix::unistd::execve` rather than inheriting the host environment. | PASS (behavioural envp + static syscall) |
 
 ### `apply_privileged_capabilities` — capability bitmask
 
@@ -227,11 +234,7 @@ unlike `registry.rs` which has `get_manifest_errors_when_content_length_exceeds_
 
 ### Low-risk gaps (covered by static or structural guarantees)
 
-3. **`process.rs` — `close_extra_fds`**: no unit test, but the function is
-   best-effort (failures are silent) and the Linux `close_range` syscall path is
-   the only realistic regression surface.
-
-4. **`layer.rs` — canonical-parent escape check**: the `..`-component pre-check
+3. **`layer.rs` — canonical-parent escape check**: the `..`-component pre-check
    catches all practical cases first; the canonicalize escape check has no
    dedicated test for the scenario it uniquely handles (symlink-induced escape
    without `..` components).
