@@ -22,7 +22,7 @@ pub const MAX_QUESTIONS: usize = 64;
 pub const MAX_OPTIONS: usize = 255;
 
 /// A typed question. The map key in a request is the caller's chosen id.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum Question {
     /// Yes/no probability question.
