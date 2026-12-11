@@ -1,4 +1,4 @@
-//! Client for the TypeSafe `systemone` API (`POST /v1/systemone`).
+//! Client for the `TypeSafe` `systemone` API (`POST /v1/systemone`).
 //!
 //! Served by kev (`python -m kev.serve`, default port 8009) and by Ollama for
 //! tev1 (`http://localhost:11434`). The request and response shapes are the
