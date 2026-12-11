@@ -11,4 +11,4 @@ jobs:
       contents: read
       issues: write
       pull-requests: write
-    uses: 89jobrien/.github/.github/workflows/stale.yml@main
+    uses: 89jobrien/.github/.github/workflows/stale.yml@0802788396d9720f26d50cf0eabded2b83f6fdf7 # main
