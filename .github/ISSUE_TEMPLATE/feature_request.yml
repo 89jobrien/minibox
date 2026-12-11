@@ -1,6 +1,6 @@
 name: Request a feature
 description: Suggest a new feature or enhancement
-labels: ["enhancement"]
+labels: ["feat"]
 body:
   - type: textarea
     id: problem
