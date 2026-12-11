@@ -1,5 +1,4 @@
 ---
-source_sha: a72281f338bd3ea9b790b77145de108c97281f20
 sources:
   - xtask/src/main.rs
   - Justfile
@@ -199,6 +198,25 @@ just test-adapters           # Colima + handler adapter swap tests
 just test-cli-subprocess     # CLI subprocess integration tests
 ```
 
+### Docker-in-Docker (`--dind`) test (Linux + root)
+
+`mbx run --dind` implies `--privileged`. It copies the host `miniboxd` and `mbx`
+binaries plus a wrapper script into a temp dir, bind-mounts that dir (read-only)
+together with host-backed inner data/run dirs and `/sys/fs/cgroup`, then
+overrides the entrypoint with a wrapper that starts a nested `miniboxd` on its
+own socket (`/minibox-run/miniboxd.sock`) and exports `MINIBOX_SOCKET_PATH`
+before handing off to the container's own command. The nested daemon gets a
+per-run delegated cgroup slice and pulls images into its own host-backed data
+dir; the outer daemon socket and image cache are deliberately not shared.
+Requires a Linux host with cgroup v2 at `/sys/fs/cgroup` and a Linux (ELF)
+`miniboxd` on `PATH`. Ignored by default (needs a real adapter and network
+access to pull the base image); run explicitly with:
+
+```bash
+cargo build -p miniboxd -p minibox-cli
+cargo nextest run -p minibox-cli --test cli_dind --features subprocess-tests -- --include-ignored
+```
+
 ### VM tests
 
 ```bash
@@ -338,21 +356,24 @@ marked _(Linux/root)_ require a Linux host with root privileges.
 
 ### Testing
 
-| Task                              | Command                         | When to use                             |
-| --------------------------------- | ------------------------------- | --------------------------------------- |
-| Unit library tests                | `cargo xtask test unit`         | Any platform; no root required          |
-| Property-based tests              | `cargo xtask test property`     | Any platform; proptest suite            |
-| Borrow-reasoning fixtures         | `cargo xtask borrow-fixtures`   | Standalone rustc must-pass/must-fail    |
-| Protocol e2e tests                | `cargo xtask test e2e`          | Any platform; no root required          |
-| Cgroup integration tests          | `just test-integration`         | Linux + root; cgroup v2                 |
-| Full-stack system tests           | `cargo xtask test system-suite` | Linux + root; daemon + CLI              |
-| Sandbox contract tests            | `cargo xtask test sandbox`      | Linux + root; requires Docker Hub       |
-| Adapter isolation tests           | `just test-adapters`            | Any platform                            |
-| CLI subprocess tests              | `just test-cli-subprocess`      | Any platform; builds mbx first          |
-| Linux dogfood (build + run in VM) | `cargo xtask test-linux`        | macOS + smolvm; runs suite in container |
-| Full pipeline                     | `just test-all`                 | Linux + root; nuke → all tests → nuke   |
-| Remote VPS e2e                    | `just test-e2e-vps`             | Runs test-system-suite on VPS over SSH  |
-| HTML coverage report              | `just coverage`                 | Any platform; opens target/llvm-cov/    |
+| Task                              | Command                         | When to use                                               |
+| --------------------------------- | ------------------------------- | --------------------------------------------------------- |
+| Unit library tests                | `cargo xtask test unit`         | Any platform; no root required                            |
+| Property-based tests              | `cargo xtask test property`     | Any platform; proptest suite                              |
+| Borrow-reasoning fixtures         | `cargo xtask borrow-fixtures`   | Standalone rustc must-pass/must-fail                      |
+| Protocol e2e tests                | `cargo xtask test e2e`          | Any platform; no root required                            |
+| Cgroup integration tests          | `just test-integration`         | Linux + root; cgroup v2                                   |
+| Full-stack system tests           | `cargo xtask test system-suite` | Linux + root; daemon + CLI                                |
+| Sandbox contract tests            | `cargo xtask test sandbox`      | Linux + root; requires Docker Hub                         |
+| Adapter isolation tests           | `just test-adapters`            | Any platform                                              |
+| CLI subprocess tests              | `just test-cli-subprocess`      | Any platform; builds mbx first                            |
+| Linux dogfood (build + run in VM) | `cargo xtask test-linux`        | macOS + smolvm; runs suite in container                   |
+| macOS vz EFI boot image           | `cargo xtask build-vm-image`    | macOS; builds the ESP + provisioned rootfs/agent for `vz` |
+| vz daemon entitlement signing     | `just sign-vz`                  | macOS; ad-hoc signs miniboxd for Virtualization.framework |
+| macOS vz isolation tests          | `just test-vz-isolation`        | macOS; signed probe/test binaries, boots a real VM        |
+| Full pipeline                     | `just test-all`                 | Linux + root; nuke → all tests → nuke                     |
+| Remote VPS e2e                    | `just test-e2e-vps`             | Runs test-system-suite on VPS over SSH                    |
+| HTML coverage report              | `just coverage`                 | Any platform; opens target/llvm-cov/                      |
 
 ### Codebase Integrity Checks
 

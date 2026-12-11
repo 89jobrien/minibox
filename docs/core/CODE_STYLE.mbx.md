@@ -1,5 +1,10 @@
 ---
-source_sha: 583d795681594db0435e7fbc4d196e19edfef358
+title: mbx-CODE_STYLE
+doctype: CODE_STYLE
+project: mbx
+status: active
+created: 2026-06-13
+updated: 2026-12-01
 sources:
   - crates/minibox-domain
   - crates/minibox-core
@@ -17,7 +22,7 @@ sources:
   - crates/minibox-cni
   - crates/minibox-tui
   - crates/ail
-  - xtask
+  - xtask/Cargo.toml
 generated: 2026-09-16
 ---
 
@@ -47,6 +52,7 @@ the codebase — follow them when adding or modifying code.
 15. [Macros](#15-macros)
 16. [Typestate Pattern](#16-typestate-pattern)
 17. [Protocol Changes](#17-protocol-changes)
+18. [Version Comparison](#18-version-comparison)
 
 ---
 
@@ -746,6 +752,31 @@ canonical predicate and protocol evolution tests.
 
 ---
 
+## 18. Version Comparison
+
+Parse and order versions with the `semver` crate (`semver::Version`); do not hand-roll
+`MAJOR.MINOR.PATCH` splitting or compare version strings for equality. A leading `v` is
+accepted only after an explicit `strip_prefix('v')`, and a version that fails to parse is an
+error rather than a fallback value.
+
+```rust,ignore
+// ✅ Correct — semver precedence, build metadata ignored
+let local = semver::Version::parse(local.trim_start_matches('v'))
+    .map_err(|_| RequestError::InvalidVersion { version: local.into() })?;
+match remote.cmp_precedence(&local) { ... }
+
+// ❌ Wrong — string equality misses downgrades and +build metadata
+if current_version.trim_start_matches('v') == release.tag.trim_start_matches('v') { ... }
+```
+
+Use `cmp_precedence` when comparing an installed binary with a release tag: the plain `Ord`
+implementation treats build metadata as a tiebreaker, while precedence deliberately ignores it.
+Self-update follows an explicit product rule: a newer remote release upgrades, an equal
+precedence is up to date, a local build newer than the latest tag is reported but never
+replaced, and a pre-release is never installed over a final release.
+
+---
+
 ## Quick Reference
 
 ```text
@@ -756,6 +787,8 @@ No fork/clone in async fn         → use tokio::task::spawn_blocking
 No unsafe without SAFETY comment  → document the invariant
 No direct path from user input    → call validate_layer_path() first
 No env::set_var in parallel tests → use static Mutex<()> guard
+No map_or(false, ...)             → use is_some_and for boolean checks
+No redundant clone                → borrow, or use clone_from for owned replacement
 No new protocol field without     → #[serde(default)]
   backward compat
 New adapter? Update composition   → miniboxd/src/main.rs (all suites)

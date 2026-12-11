@@ -40,12 +40,12 @@
     {
       "name": "xtask-docs_audit",
       "path": "xtask/src/docs_audit.rs",
-      "hash": "f3fc5ff563262099cb621bbd90793501a6da49aa97942853d91c70656a572145"
+      "hash": "58d09e068b58e6e62f2f4eea0ac39046efb8a1c5e3388fbdd574de574b6b06b1"
     },
     {
       "name": "xtask-preflight",
       "path": "xtask/src/preflight.rs",
-      "hash": "40210ba8b6ab747443db069d34f1b135047f62631f3d13c8a1d8c45fe392396b"
+      "hash": "6133def0edf0d68db457ccac6bb3705438d647804f74b669fe56d1528827b5bc"
     }
   ]
 }

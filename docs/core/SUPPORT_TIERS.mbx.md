@@ -1,5 +1,10 @@
 ---
-source_sha: a72281f338bd3ea9b790b77145de108c97281f20
+title: mbx-SUPPORT_TIERS
+doctype: SUPPORT_TIERS
+project: mbx
+status: active
+created: 2026-06-13
+updated: 2026-12-01
 sources:
   - crates/minibox-core
   - crates/minibox-domain
@@ -20,7 +25,7 @@ generated: 2026-09-16
 
 Formal support-tier definitions for minibox crates and adapters.
 
-Last updated: 2026-09-29
+Last updated: 2026-12-11
 
 See also: `docs/core/STABILITY_CHECKLIST.mbx.md` (mandatory gate list), `docs/core/FEATURE_MATRIX.mbx.md`
 (per-adapter capability breakdown), `docs/core/CRATE_TIERS.mbx.md` (architectural layer
@@ -59,6 +64,21 @@ in any release. No security response commitment. Exists to document intent or re
 
 ---
 
+## Release Channels and Self-Update
+
+`mbx upgrade` compares the running binary against the latest release tag using semver
+precedence, not string equality. The Tier 1 CLI guarantee is:
+
+- a final release (`0.33.0`) is never replaced by a pre-release (`0.33.0-rc1`);
+- a pre-release upgrades to the corresponding final release (`0.33.0-rc1` -> `0.33.0`);
+- build metadata (`0.33.0+dirty`) is not a version change;
+- a local build newer than the latest tag is reported as newer, never replaced;
+- an unparseable local version or release tag errors instead of reinstalling.
+
+`--dry-run` reports the same decision without downloading or replacing the binary.
+
+---
+
 ## Crate and Adapter Assignments
 
 ### Tier 1 — Production
@@ -82,7 +102,7 @@ in any release. No security response commitment. Exists to document intent or re
 | `smolvm` adapter  | Adapter | Default macOS adapter; implementation owned by minibox  |
 | `krun` adapter    | Adapter | Fallback VM adapter; implementation owned by macbox     |
 | `colima` adapter  | Adapter | Delegates to `nerdctl`/`limactl`; exec/logs are limited |
-| `vz` adapter      | Adapter | Feature-gated and selectable, but VM boot is blocked    |
+| `vz` adapter      | Adapter | Feature-gated; EFI boot works, full agent traffic unverified |
 | `minibox-tui`     | Crate   | Read-only dashboard used by optional `minibox-cli/tui`  |
 | `minibox-cni`     | Crate   | Opt-in native bridge networking behind the `cni` feature|
 
@@ -93,6 +113,10 @@ in any release. No security response commitment. Exists to document intent or re
 | `winbox`                 | Crate   | Windows adapter crate; Phase 2 (Named Pipe/HCS) not started |
 | `winbox` adapter         | Adapter | Returns error unconditionally                               |
 | `docker_desktop` adapter | Adapter | Code exists but not wired into `AdapterSuite` or the daemon |
+
+The `vz` adapter stays Tier 2 rather than Tier 3: it boots a guest end-to-end on macOS 26.x
+through `VZEFIBootLoader`, but full agent traffic over vsock and the isolation suite are not
+yet verified. See `docs/core/FEATURE_MATRIX.mbx.md` for the capability-level gaps.
 
 ---
 
