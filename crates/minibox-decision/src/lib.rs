@@ -1,7 +1,7 @@
 //! Typed-question decision models.
 //!
 //! A [`DecisionModel`] answers a set of typed [`Question`]s about a `state`
-//! value. The wire format follows the TypeSafe `systemone` API, which both
+//! value. The wire format follows the `TypeSafe` `systemone` API, which both
 //! kev and tev1 speak. Deterministic rules belong in code; use this for
 //! bounded, fuzzy judgments only.
 
@@ -22,7 +22,7 @@ pub const MAX_QUESTIONS: usize = 64;
 pub const MAX_OPTIONS: usize = 255;
 
 /// A typed question. The map key in a request is the caller's chosen id.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum Question {
     /// Yes/no probability question.
@@ -53,7 +53,7 @@ pub enum Question {
 }
 
 /// Optional descriptions for the `true` and `false` outcomes of a `noul` question.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NoulCriteria {
     /// Description of the `true` outcome.
     #[serde(rename = "true", default, skip_serializing_if = "Option::is_none")]
@@ -95,7 +95,7 @@ pub enum Answer {
 }
 
 /// Token counts reported by the server.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct Usage {
     /// Tokens in the request state and questions.
     pub input_tokens: u64,
