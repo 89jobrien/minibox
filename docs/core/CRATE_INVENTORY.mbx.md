@@ -24,6 +24,7 @@ sources:
   - crates/minibox-cni
   - crates/minibox-tui
   - crates/minibox-signpost
+  - crates/minibox-decision
   - xtask/Cargo.toml
 generated: 2026-09-16
 ---
@@ -44,6 +45,7 @@ generated: 2026-09-16
 | winbox              | lib        | ~280   | 5            | 1 integration           | --                        |
 | minibox-cli         | bin        | ~3.2k  | 18           | 4 integration + inline  | subprocess-tests, tui     |
 | minibox-crux-plugin | bin        | ~1.2k  | 2            | 1 integration           | --                        |
+| minibox-decision    | lib        | —      | 2            | inline                  | --                        |
 | minibox-mcp         | lib+bin    | ~1.6k  | 11           | 1 integration           | --                        |
 | minibox-testsuite   | lib+bin    | ~3.7k  | 27           | inline                  | --                        |
 | minibox-bench       | lib        | ~1.4k  | 4 + 8 benches | inline fixture tests   | --                        |
@@ -203,6 +205,17 @@ rm, pause, resume, image-ls, image-rm) over JSON-RPC stdio for integration with
 the crux agentic DSL runtime.
 
 **Depends on:** minibox-core. The former `crux-plugin` dependency has been removed.
+
+---
+
+## minibox-decision
+
+Typed-question decision models. `DecisionModel` evaluates bounded `Question`s
+(`noul`, `choice`, `score`) about JSON state; `SystemOneClient` targets TypeSafe
+`systemone` servers, including `kev()` and `tev1()`. Request validation enforces
+64 questions / 255 options. Not wired into the container runtime. Not published.
+
+**Depends on:** async-trait, reqwest, serde, serde_json, thiserror.
 
 ---
 

@@ -22,6 +22,8 @@ sources:
   - crates/minibox-bench
   - crates/minibox-cni
   - crates/minibox-tui
+  - crates/minibox-signpost
+  - crates/minibox-decision
   - crates/ail
   - xtask/Cargo.toml
 generated: 2026-09-16
@@ -50,9 +52,9 @@ generated: 2026-09-16
 
 ## Workspace Overview
 
-18 workspace members (17 crates + xtask), Rust 2024 edition, workspace version 0.34.1.
+19 workspace members (18 crates + xtask), Rust 2024 edition, workspace version 0.34.1.
 
-<!-- fact:crate_count=17 -->
+<!-- fact:crate_count=18 -->
 <!-- fact:workspace_version=0.34.1 -->
 
 ```text
@@ -74,6 +76,7 @@ minibox-bench           (bench crate, ~1.2k LOC) — Criterion benchmarks over m
 minibox-cni             (lib) — CNI plugin exec protocol and chain orchestration
 minibox-tui             (lib) — read-only TUI dashboard (ratatui + crossterm), used by `mbx tui`
 minibox-signpost        (lib) — macOS `os_signpost` intervals for `cargo xtask profile native`
+minibox-decision        (lib, experimental) — typed-question `DecisionModel` + `SystemOneClient`; not wired into runtime
 ail                     (bin, stub) — placeholder crate, no dependencies, minimal implementation
 xtask                   (dev tool, ~5k LOC) — CI gates, test runners, bench, VM image build
 
@@ -102,6 +105,7 @@ minibox-macros          (declarative macros, ~300 LOC) — no workspace dependen
 | minibox-cni         | minibox-core                                                  |
 | minibox-tui         | minibox-core                                                  |
 | minibox-signpost    | --                                                             |
+| minibox-decision    | --                                                             |
 | ail                 | --                                                             |
 | xtask               | (standalone)                                                  |
 

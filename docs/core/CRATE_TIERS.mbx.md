@@ -25,6 +25,7 @@ sources:
   - crates/minibox-cni
   - crates/minibox-tui
   - crates/minibox-signpost
+  - crates/minibox-decision
 generated: 2026-09-16
 ---
 
@@ -34,7 +35,7 @@ This document classifies every crate in the minibox workspace by support tier,
 defines ownership, and sets the stabilization policy that governs adding new
 crates and wiring new adapter suites.
 
-Last updated: 2026-12-01
+Last updated: 2026-12-11
 
 See also: `docs/core/SUPPORT_TIERS.mbx.md` (support commitment level — Tier 1 Production /
 Tier 2 Experimental / Tier 3 Stub — SLA, CI coverage, breaking-change policy).
@@ -162,6 +163,7 @@ take a public dependency on these crates from outside the workspace.
 | `minibox-mcp` | `crates/mcp` | MCP stdio server for agent-controlled minibox tools. First slice is implemented.     |
 | `minibox-tui` | `crates/minibox-tui` | Read-only terminal dashboard, consumed by optional `minibox-cli/tui`.       |
 | `minibox-cni` | `crates/minibox-cni` | Feature-gated CNI execution for native bridge networking.                    |
+| `minibox-decision` | `crates/minibox-decision` | Typed-question `DecisionModel` + `SystemOneClient`; standalone, not wired into container runtime. Not published. |
 | `ail`         | `crates/ail` | Placeholder binary for the agent-improvement loop. Minimal implementation today.     |
 
 Several former experimental crates (`minibox-agent`, `minibox-secrets`, `mbxctl`)
@@ -214,7 +216,7 @@ developing Minibox. It is not a Rust workspace member and follows its own Go mod
 
 ### No new Core or Platform crates until stabilization gates are met
 
-The workspace currently has 17 crates under `crates/`, plus the
+The workspace currently has 18 crates under `crates/`, plus the
 `xtask` workspace dev-tool member. Adding more crates before the core runtime is
 hardened increases maintenance surface without shipping value.
 

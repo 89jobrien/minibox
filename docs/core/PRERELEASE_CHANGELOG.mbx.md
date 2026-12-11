@@ -20,12 +20,17 @@ This file is a frozen snapshot of the pre-1.0 iteration numbering (`v0.0.1` thro
 `v0.21.0`) used before the project adopted its current versioning. For `v0.23.0` and later,
 including the current `Unreleased` section, see `CHANGELOG.md` at the repository root.
 
-Last updated: 2026-12-01
+Last updated: 2026-12-11
 
 As of this reconciliation, the root changelog's `Unreleased` section records the VZ EFI boot
 maturity update (guest boots through `VZEFIBootLoader`; agent traffic and isolation suite still
 unverified), the standalone `mbx doctor` runtime health check, and the adapter-registry
 relocation to `minibox-core`. Those changes are intentionally not duplicated here.
+
+The root changelog has a restored Keep a Changelog / Semantic Versioning header. Git-cliff
+no longer discards unconventional legacy commits, skips merge commits explicitly, parses reverts
+case-insensitively, and includes the current `Unreleased` changes; those current changes are
+intentionally not duplicated in this frozen pre-release snapshot.
 
 ## [v0.21.0] - 2026-04-26
 

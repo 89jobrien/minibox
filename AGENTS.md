@@ -16,7 +16,7 @@ asked; no unrelated fixes, global config edits, or broader sweeps.
   adapters, daemon handler/server/state. `crates/miniboxd`: daemon + composition.
   `crates/mbx`: CLI. `macbox`, `smolbox`, `winbox`, `mcp` (`minibox-mcp` package,
   `mcp` binary), `minibox-crux-plugin`, `minibox-testsuite`, `minibox-macros`,
-  `xtask`, etc. are separate members.
+  `minibox-decision`, `xtask`, etc. are separate members.
 - Entry points: `crates/mbx/src/main.rs`, `crates/miniboxd/src/main.rs`,
   `crates/minibox/src/daemon/`, `crates/minibox-core/src/protocol.rs`,
   `xtask/src/main.rs`. `cargo xtask` alias. `Cargo.toml` lists members;
