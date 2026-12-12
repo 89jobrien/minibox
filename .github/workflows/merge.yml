@@ -40,11 +40,11 @@ jobs:
       workflows: ${{ steps.dc.outputs.workflows }}
       workspace: ${{ steps.dc.outputs.workspace }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.85.10
       - name: detect changes
         id: dc
         run: cargo xtask detect-changes HEAD^
@@ -65,9 +65,9 @@ jobs:
         needs.detect-changes.outputs.workspace == 'true'
       )
     steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.85.10
       - name: cargo xtask lint
         run: cargo xtask lint
       - name: clippy SARIF
@@ -75,7 +75,7 @@ jobs:
         run: cargo xtask clippy-sarif clippy.sarif
       - name: upload clippy SARIF
         if: always()
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
         with:
           sarif_file: clippy.sarif
           category: clippy
@@ -87,7 +87,7 @@ jobs:
         run: rustqual . --format sarif --no-fail > rustqual.sarif 2>/dev/null || python3 -c "import json,sys; json.dump({'version':'2.1.0','\$schema':'https://json.schemastore.org/sarif-2.1.0.json','runs':[{'tool':{'driver':{'name':'rustqual','rules':[]}},'results':[]}]},sys.stdout)" > rustqual.sarif
       - name: upload rustqual SARIF
         if: always()
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
         with:
           sarif_file: rustqual.sarif
           category: rustqual
@@ -108,9 +108,9 @@ jobs:
         needs.detect-changes.outputs.workspace == 'true'
       )
     steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.85.10
       - uses: taiki-e/install-action@6c6fd71fe4fb72c3697d269963d0e15df8adedad # v2.85.10
         with:
           tool: cargo-nextest
@@ -124,14 +124,14 @@ jobs:
     if: |
       contains(fromJSON('["refs/heads/develop","refs/heads/staging","refs/heads/release","refs/heads/main"]'), github.ref)
     steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.85.10
       - name: cargo xtask lint-docs
         run: cargo xtask lint-docs --sarif lint-docs.sarif
       - name: upload SARIF
         if: always()
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
         with:
           sarif_file: lint-docs.sarif
           category: lint-docs
@@ -146,14 +146,14 @@ jobs:
         needs.detect-changes.outputs.daemon == 'true'
       )
     steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.85.10
       - name: cargo xtask check-protocol-drift
         run: cargo xtask check-protocol-drift --sarif protocol-drift.sarif
       - name: upload SARIF
         if: always()
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
         with:
           sarif_file: protocol-drift.sarif
           category: protocol-drift
@@ -163,7 +163,7 @@ jobs:
     runs-on: ubuntu-latest
     if: contains(fromJSON('["refs/heads/staging","refs/heads/release"]'), github.ref)
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: taiki-e/install-action@6c6fd71fe4fb72c3697d269963d0e15df8adedad # v2.85.10
         with:
           tool: cargo-audit@0.22.2
@@ -174,15 +174,15 @@ jobs:
     runs-on: ubuntu-latest
     if: contains(fromJSON('["refs/heads/staging","refs/heads/release"]'), github.ref)
     steps:
-      - uses: actions/checkout@v5
-      - uses: EmbarkStudios/cargo-deny-action@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2
 
   machete:
     name: cargo machete
     runs-on: ubuntu-latest
     if: contains(fromJSON('["refs/heads/staging","refs/heads/release"]'), github.ref)
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: taiki-e/install-action@6c6fd71fe4fb72c3697d269963d0e15df8adedad # v2.85.10
         with:
           tool: cargo-machete
@@ -192,7 +192,7 @@ jobs:
     name: actionlint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: install actionlint
         run: |
           bash <(curl -s https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) 1.7.12
@@ -210,7 +210,7 @@ jobs:
       MINIBOX_ADAPTER: native
       MINIBOX_ALLOW_PRIVILEGED: "1"
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: pre-test runner cleanup
         run: |
           # Kill orphaned miniboxd processes from prior runs and free port 9090.
@@ -234,7 +234,7 @@ jobs:
       MINIBOX_ADAPTER: native
       MINIBOX_ALLOW_PRIVILEGED: "1"
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: pre-test runner cleanup
         run: |
           # Kill orphaned miniboxd processes from prior runs and free port 9090.
@@ -260,7 +260,7 @@ jobs:
       group: minibox-selfhosted-e2e
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: pre-test runner cleanup
         run: |
           # Kill orphaned miniboxd processes from prior runs and free port 9090.
@@ -290,9 +290,9 @@ jobs:
         # unprivileged. Linux coverage is provided by test-protocol-e2e-linux (self-hosted).
         os: [macos-latest]
     steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.85.10
       - name: build daemon and CLI
         run: cargo build --release -p miniboxd -p minibox-cli
       - name: run protocol e2e tests
@@ -313,9 +313,9 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.85.10
       - name: build daemon and CLI
         run: cargo build --release -p miniboxd -p minibox-cli
       - name: run CLI e2e tests
@@ -383,7 +383,7 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
       - name: check if staging is already up-to-date
@@ -427,7 +427,7 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
       - name: check if release is already up-to-date
@@ -492,7 +492,7 @@ jobs:
       MINIBOX_ALLOW_PRIVILEGED: "1"
     needs: [test-e2e, test-integration, test-protocol-e2e-linux]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: clean build artifacts and test state
         run: |
           export PATH="$HOME/.cargo/bin:$PATH"

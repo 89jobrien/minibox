@@ -626,13 +626,15 @@ fn child_init(config: ContainerConfig) -> anyhow::Result<()> {
 
     debug!(command = %config.command, "container: execve");
 
-    execve(&cmd, &argv, &envp).map_err(|source| ProcessError::ExecFailed {
-        cmd: config.command.clone(),
-        source,
-    })?;
-
-    // execve never returns on success.
-    unreachable!()
+    // execve never returns on success; its Ok case is `Infallible`.
+    match execve(&cmd, &argv, &envp) {
+        Ok(never) => match never {},
+        Err(source) => Err(ProcessError::ExecFailed {
+            cmd: config.command,
+            source,
+        }
+        .into()),
+    }
 }
 
 /// Build the `envp` vector passed to `execve` from the container's declared

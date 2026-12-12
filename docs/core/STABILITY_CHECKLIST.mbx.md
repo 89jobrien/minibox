@@ -17,7 +17,11 @@ Gates and review prompts for adding new Core or Platform crates, or promoting an
 crate. See `docs/core/SUPPORT_TIERS.mbx.md` for the full support-tier definitions and promotion
 criteria.
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
+
+> Verified 2026-12-12 against `45151623`: `ci.yml` now checks out with `fetch-depth: 0` so the
+> docs-staleness gate runs on full history, and the stale-name audit exempts
+> `xtask/src/removal_audit.rs` (its tests use banned names as detection fixtures).
 
 ---
 
