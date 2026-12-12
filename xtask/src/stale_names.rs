@@ -44,6 +44,7 @@ const EXEMPT_PREFIXES: &[&str] = &[
     "docs/plans",
     ".claude/commands",
     "xtask/src/stale_names.rs",
+    "xtask/src/removal_audit.rs",
     "docs/archive",
     "docs/notes",
     "docs/otel-design.md",
