@@ -630,7 +630,7 @@ fn child_init(config: ContainerConfig) -> anyhow::Result<()> {
     match execve(&cmd, &argv, &envp) {
         Ok(never) => match never {},
         Err(source) => Err(ProcessError::ExecFailed {
-            cmd: config.command.clone(),
+            cmd: config.command,
             source,
         }
         .into()),
