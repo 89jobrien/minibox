@@ -28,6 +28,10 @@ generated: 2026-09-16
 
 # Code Style and Conventions
 
+> Verified 2026-12-12 against `fbed757d`/`d53dc45a`: recent Linux clippy fixes
+> (`redundant_clone` in the `execve` error arm, `too_long_first_doc_paragraph` on the
+> Linux-only vsock listener) follow the existing `-D warnings` convention; no style rule changes.
+
 Minibox is a Rust 2024 container runtime. This document records the patterns observed throughout
 the codebase — follow them when adding or modifying code.
 

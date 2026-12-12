@@ -31,6 +31,10 @@ generated: 2026-09-16
 
 # Crate Inventory
 
+> Verified 2026-12-12 against `fbed757d`/`d53dc45a` and the `minibox-decision` equality derive:
+> the crate set is unchanged — no crates added or removed, and the inventory below still matches
+> the workspace.
+
 ## Summary
 
 | Crate               | Type       | LOC    | Source files | Test files              | Features                  |

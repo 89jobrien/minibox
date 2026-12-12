@@ -25,7 +25,10 @@ generated: 2026-09-16
 
 Formal support-tier definitions for minibox crates and adapters.
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
+
+> Verified 2026-12-12 against `fbed757d`/`d53dc45a`: support tiers are unchanged — the
+> `execve` error-path refactor and the vsock listener doc fix do not affect platform support.
 
 See also: `docs/core/STABILITY_CHECKLIST.mbx.md` (mandatory gate list), `docs/core/FEATURE_MATRIX.mbx.md`
 (per-adapter capability breakdown), `docs/core/CRATE_TIERS.mbx.md` (architectural layer
