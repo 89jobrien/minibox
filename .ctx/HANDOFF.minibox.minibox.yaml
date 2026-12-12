@@ -1,6 +1,6 @@
 project: minibox
 id: minibox
-updated: 2026-11-22
+updated: 20261212.003915
 items:
   -
     id: gh-473
@@ -408,7 +408,50 @@ items:
     files: []
     completed: null
     extra: []
+  -
+    id: taskit-flow-remote-promotion
+    doob_uuid: null
+    name: finish-taskit-flow-remote-promotion
+    priority: P1
+    status: blocked
+    title: Finish remote promotion through staging, release, and main
+    description: Local taskit flow auto checks passed 2971 tests, but remote staging, release, and main promotion remains blocked.
+    files:
+      - crates/minibox-decision/src/lib.rs
+      - crates/minibox-decision/src/systemone.rs
+    completed: null
+    extra:
+      -
+        date: '20261212.003915'
+        type: blocker
+        field: null
+        value: null
+        reviewed: null
+        note: 'Clear minibox-selfhosted-e2e contention; verify lint + fmt output; resolve cargo-deny/cargo-audit advisories; obtain CI passed; promote remote staging; use a pull request with 8 checks for main; reconcile concurrent develop work; retry taskit flow auto.'
 log:
+  -
+    date: '20261212.003915'
+    session: 1
+    summary: Added minibox-decision clippy fixes; local taskit flow checks passed; remote promotion remains blocked.
+    commits:
+      -
+        sha: 7057f420
+        branch: develop
+      -
+        sha: cd784b97
+        branch: develop
+      -
+        sha: 607b59fa
+        branch: develop
+      -
+        sha: e93f826f
+        branch: develop
+      -
+        sha: f9370e72
+        branch: develop
+      -
+        sha: 6a9be8ec
+        branch: release
   -
     date: '20261114.043721'
     summary: done=114 running=0 pending=32 blocked=3

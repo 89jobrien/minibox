@@ -21,7 +21,11 @@ generated: 2026-09-16
 
 # Gotchas and Non-Obvious Patterns
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
+
+> Verified 2026-12-12 against `dba7b611`/`fbed757d`: `nix::execve` returns
+> `Result<Infallible, _>`, so any code after `?` on it is statically unreachable and trips
+> `unreachable_code` under `-D warnings` — match the empty Ok case instead (`child_init`).
 
 Deep reference for debugging container init, cgroups, proptest, macros, and protocol edges.
 For Rust coding conventions see `.claude/rules/rust-patterns.md`.
