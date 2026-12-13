@@ -202,6 +202,8 @@ jobs:
 
   test-e2e:
     name: e2e tests (Linux, root)
+    # TODO(ci-p0): self-hosted minibox runner is decommissioned/offline; set vars.ENABLE_SELFHOSTED_E2E=true when restored.
+    if: vars.ENABLE_SELFHOSTED_E2E == 'true'
     runs-on: [self-hosted, minibox]
     concurrency:
       group: minibox-selfhosted-e2e
@@ -226,6 +228,8 @@ jobs:
 
   test-integration:
     name: integration tests (Linux, root)
+    # TODO(ci-p0): self-hosted minibox runner is decommissioned/offline; set vars.ENABLE_SELFHOSTED_E2E=true when restored.
+    if: vars.ENABLE_SELFHOSTED_E2E == 'true'
     runs-on: [self-hosted, minibox]
     concurrency:
       group: minibox-selfhosted-e2e
@@ -250,9 +254,9 @@ jobs:
 
   test-protocol-e2e-linux:
     name: protocol e2e (Linux)
+    # TODO(ci-p0): self-hosted minibox runner is decommissioned/offline; set vars.ENABLE_SELFHOSTED_E2E=true when restored.
+    if: vars.ENABLE_SELFHOSTED_E2E == 'true'
     runs-on: [self-hosted, minibox]
-    # TODO(ci-p0): see test-e2e above -- same decommissioned self-hosted runner.
-    # if: contains(fromJSON('["refs/heads/staging","refs/heads/release"]'), github.ref)
     env:
       MINIBOX_ADAPTER: native
       MINIBOX_ALLOW_PRIVILEGED: "1"
