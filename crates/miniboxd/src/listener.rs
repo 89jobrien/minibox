@@ -30,8 +30,10 @@ impl ServerListener for UnixServerListener {
 }
 
 /// `AF_VSOCK` listener for the vz adapter's in-VM agent (`miniboxd` itself,
-/// started with `MINIBOX_VSOCK_PORT` set). The host connects over
-/// `VZVirtioSocketDevice` (see `crates/macbox/src/vz/vsock.rs`); there is no
+/// started with `MINIBOX_VSOCK_PORT` set).
+///
+/// The host connects over `VZVirtioSocketDevice` (see
+/// `crates/macbox/src/vz/vsock.rs`); there is no
 /// shared filesystem for a Unix socket inside a freshly-booted VZ guest, so
 /// vsock is the only transport available until the virtiofs shares are
 /// mounted by `/etc/init.d/rcS`.

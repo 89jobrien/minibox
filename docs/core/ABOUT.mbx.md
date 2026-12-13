@@ -29,6 +29,10 @@ generated: 2026-09-16
 
 # About minibox
 
+> Verified 2026-12-12 against `fbed757d`/`d53dc45a` and the `minibox-decision` equality derive:
+> the overview below is unchanged — recent fixes are internal (`execve` error path, vsock
+> listener docs) with no user-facing behavior change.
+
 A container runtime written in Rust. Daemon/CLI split, OCI image pulling, Linux namespace
 isolation, cgroups v2 resource limits, and overlay filesystem support. Hexagonal architecture
 keeps adapter suites swappable at startup with no recompile.

@@ -29,6 +29,12 @@ generated: 2026-09-16
 
 # Test Infrastructure Report
 
+> Verified 2026-12-12 against `45151623`: `ci.yml` now checks out with `fetch-depth: 0` so the
+> docs-staleness audit runs on full history in CI; the gate set itself is unchanged.
+> Updated 2026-12-13 against `3de817cf`: self-hosted e2e jobs (`test-e2e`, `test-integration`,
+> `test-protocol-e2e-linux`) are gated on `vars.ENABLE_SELFHOSTED_E2E` while the runner is
+> decommissioned; `ci-ok` treats them as skipped.
+
 > Generated 2026-04-27 from automated codebase analysis.
 > Updated 2026-05-07: macOS nextest cross-platform count updated (506, was ~760).
 > Updated 2026-06-14: macOS nextest count updated to 789 (789 passed, 1 skipped). minibox

@@ -28,7 +28,11 @@ security-critical invariant has been broken.
 
 Reference commits: `8ea4f73` (tar extraction safety), `2fc7036` (symlink rewrite + setuid strip).
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
+
+> Verified 2026-12-12 against `dba7b611`/`fbed757d`: the `execve` error path now matches
+> exhaustively on `Result<Infallible, _>` instead of `unreachable!()` after `?`. Success/failure
+> semantics and the declared-env-only invariant are unchanged.
 
 ---
 

@@ -21,15 +21,19 @@ body = """
 {% else %}\
     ## Unreleased
 {% endif %}\
-{% for group, commits in commits | group_by(attribute="group") %}
+{% set grouped = commits | group_by(attribute="group") %}\
+{% set order = ["Features", "Bug Fixes", "Documentation", "Refactor", "Testing", "Performance", "Chores", "CI", "Security", "Reverts", "Other"] %}\
+{% for group in order %}\
+{% if grouped[group] %}\
     ### {{ group | upper_first }}
-    {% for commit in commits %}
+    {% for commit in grouped[group] %}
         - {% if commit.scope %}**{{ commit.scope }}:** {% endif %}\
           {{ commit.message | split(pat="\n") | first | upper_first | trim_end }}\
           {% if commit.links %} \
             ({% for link in commit.links %}[#{{ link.text }}]({{ link.href }}){% if not loop.last %}, {% endif %}{% endfor %})\
           {% endif %}\
     {% endfor %}
+{% endif %}\
 {% endfor %}\n
 """
 
@@ -84,15 +88,15 @@ commit_parsers = [
     { message = "^feat",                   group = "Features"          },
     { message = "^fix",                    group = "Bug Fixes"         },
     { message = "^refactor",               group = "Refactor"          },
-    { message = "^doc",                    group = "Documentation"     },
+    { message = "^docs",                   group = "Documentation"     },
     { message = "^perf",                   group = "Performance"       },
-    { message = "^style",                  group = "Styling"           },
     { message = "^test",                   group = "Testing"           },
     { message = "^chore\\(release\\):.*",  skip  = true                },
     { message = "^chore\\(deps.*\\)",      skip  = true                },
     { message = "^chore\\(pr\\)",          skip  = true                },
     { message = "^chore\\(pull\\)",        skip  = true                },
-    { message = "^chore|^ci",             group = "Miscellaneous"     },
+    { message = "^chore",                 group = "Chores"            },
+    { message = "^ci",                    group = "CI"                },
     { body    = ".*security",             group = "Security"          },
     { message = "(?i)^revert",            group = "Reverts"           },
     { message = ".*",                     group = "Other"             },

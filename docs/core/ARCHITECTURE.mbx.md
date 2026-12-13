@@ -31,6 +31,10 @@ generated: 2026-09-16
 
 # Minibox Architecture Reference
 
+> Verified 2026-12-12 against `fbed757d`/`d53dc45a` and the `minibox-decision` equality derive:
+> no boundary, dependency-ring, or protocol changes — the `execve` and vsock-listener fixes are
+> internal to `minibox`/`miniboxd`.
+
 > Generated 2026-04-27 from automated codebase analysis.
 > Updated 2026-05-05: crate count, version, dep graph, default adapter, protocol counts.
 > Updated 2026-05-06: GKE adapter ImagePusher wired (OciPushAdapter via oci_push_adapter).
