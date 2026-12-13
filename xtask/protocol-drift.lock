@@ -5,7 +5,7 @@
     {
       "name": "domain-root",
       "path": "crates/minibox-domain/src/lib.rs",
-      "hash": "eb1e7462cf583823395a9988133a705eba3059bffaddc570a4e777a948e9f7d2"
+      "hash": "187e0e31053b73686be46c2ba029af6c9312913ca127c50e2c19a6f1afe0333e"
     },
     {
       "name": "domain-compatibility-facade",
@@ -15,7 +15,7 @@
     {
       "name": "wire-protocol",
       "path": "crates/minibox-core/src/protocol.rs",
-      "hash": "fc27b22e892c5c82d77dd7871bbdb19b58ea227b46420dc052d909e55191bb6b"
+      "hash": "0849327321bea4d1208cb750c5bd183184a534a2086a27ed1d8bc0b8adec0fee"
     },
     {
       "name": "domain-capability",
@@ -50,7 +50,7 @@
     {
       "name": "domain-image",
       "path": "crates/minibox-domain/src/image.rs",
-      "hash": "3435f6d0234033a98c4c90f7255214c0c3ea7adcca3bf5816068470ec67b7ed7"
+      "hash": "eabee976763c2313fae34f31ab81ecc9e0906ec48396d9a74de592e0b7f09fed"
     },
     {
       "name": "domain-metrics",
@@ -131,6 +131,11 @@
       "name": "typestate",
       "path": "crates/minibox-core/src/typestate.rs",
       "hash": "6b66ab5cc68f481380bc809bf7b9229d2315cd1a04af4c8271229a55ca0d49e6"
+    },
+    {
+      "name": "build-protocol",
+      "path": "crates/minibox-core/src/protocol.rs",
+      "hash": "0849327321bea4d1208cb750c5bd183184a534a2086a27ed1d8bc0b8adec0fee"
     }
   ]
 }
