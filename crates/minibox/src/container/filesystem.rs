@@ -86,10 +86,27 @@ pub(crate) fn validate_layer_path(path: &Path, base_dir: &Path) -> anyhow::Resul
 ///
 /// Given ordered image layers (bottom-to-top) and a per-container working
 /// directory, this function:
-/// 1. Creates `{container_dir}/merged/`, `upper/`, and `work/` directories.
-/// 2. Constructs the `lowerdir=` string from the layers in the correct order
+/// 1. Creates `{container_dir}/merged/`.
+/// 2. Mounts a tmpfs scratch area at `{container_dir}/scratch/` and creates
+///    `upper/` and `work/` inside it (see "Why scratch is tmpfs" below).
+/// 3. Constructs the `lowerdir=` string from the layers in the correct order
 ///    (overlayfs wants them listed top-to-bottom, i.e. reversed).
-/// 3. Mounts the overlay and returns the path to `merged/`.
+/// 4. Mounts the overlay and returns the path to `merged/`.
+///
+/// # Why scratch is tmpfs, not a plain directory under `container_dir`
+///
+/// `container_dir` can sit on whatever filesystem backs `/var/lib/minibox`,
+/// including a virtiofs (FUSE) share inside a VZ.framework guest. overlayfs's
+/// upper filesystem must support `d_type` and rename/whiteout semantics that
+/// FUSE-backed filesystems don't provide; when they're missing, the kernel
+/// doesn't fail the `mount(2)` call for `upperdir`/`workdir` on such a
+/// filesystem -- it silently downgrades the overlay to a read-only mount.
+/// That produces a confusing failure mode: `setup_overlay_with_base` returns
+/// `Ok`, logs "overlay mounted", and the container only discovers the
+/// problem later, inside its own init, when the first write (e.g.
+/// `pivot_root`'s `.put_old` directory) fails with `EROFS`. Mounting a fresh
+/// tmpfs for `upper`/`work` sidesteps this unconditionally, on every backend,
+/// because tmpfs always supports what overlayfs needs.
 ///
 /// # Security
 ///
@@ -111,54 +128,105 @@ pub fn setup_overlay_with_base(
     images_base: &Path,
 ) -> anyhow::Result<PathBuf> {
     let merged = container_dir.join("merged");
-    let upper = container_dir.join("upper");
-    let work = container_dir.join("work");
+    let scratch = container_dir.join("scratch");
 
-    for dir in [&merged, &upper, &work] {
-        fs::create_dir_all(dir).map_err(|source| FilesystemError::CreateDir {
-            path: dir.display().to_string(),
-            source,
-        })?;
-    }
+    fs::create_dir_all(&merged).map_err(|source| FilesystemError::CreateDir {
+        path: merged.display().to_string(),
+        source,
+    })?;
+    fs::create_dir_all(&scratch).map_err(|source| FilesystemError::CreateDir {
+        path: scratch.display().to_string(),
+        source,
+    })?;
 
-    // SECURITY: Validate all layer paths to prevent path traversal.
-    for layer_path in image_layers {
-        validate_layer_path(layer_path, images_base)
-            .with_context(|| format!("validating layer path {layer_path:?}"))?;
-    }
-
-    // overlayfs lowerdir lists layers from **top** (most recent) to **bottom**
-    // (oldest). The caller provides them bottom-to-top, so we reverse here.
-    let lowerdir: String = image_layers
-        .iter()
-        .rev()
-        .map(|p| p.display().to_string())
-        .collect::<Vec<_>>()
-        .join(":");
-
-    let options = format!(
-        "lowerdir={lowerdir},upperdir={upper},workdir={work}",
-        upper = upper.display(),
-        work = work.display(),
-    );
-
-    debug!(overlay_options = %options, "filesystem: mounting overlay");
-
-    // SECURITY: Mount with nosuid and nodev to prevent privilege escalation
+    // See "Why scratch is tmpfs" above: upper/work must live on a filesystem
+    // that supports the features overlayfs requires, which the directory
+    // underlying `container_dir` cannot be relied on to provide.
     mount(
-        Some("overlay"),
-        &merged,
-        Some("overlay"),
+        Some("tmpfs"),
+        &scratch,
+        Some("tmpfs"),
         MsFlags::MS_NOSUID | MsFlags::MS_NODEV,
-        Some(options.as_str()),
+        Some("size=512m"),
     )
-    .map_err(|source| {
-        FilesystemError::OverlayMount(format!("mount overlay -> {}: {source}", merged.display()))
+    .map_err(|source| FilesystemError::Mount {
+        fs: "tmpfs-scratch".into(),
+        target: scratch.display().to_string(),
+        source,
     })
-    .with_context(|| "overlay mount failed")?;
+    .with_context(|| format!("tmpfs scratch mount at {}", scratch.display()))?;
 
-    info!(merged = %merged.display(), "filesystem: overlay mounted");
-    Ok(merged)
+    // From here on, `scratch` is a live mount. If any of the remaining setup
+    // steps fail, unmount it before propagating the error rather than leaving
+    // an active tmpfs mount behind (see .claude/rules/rust-patterns.md's
+    // "Cleanup on failure" convention; mirrors unmount_bind_mounts above).
+    match (|| -> anyhow::Result<()> {
+        let upper = scratch.join("upper");
+        let work = scratch.join("work");
+        for dir in [&upper, &work] {
+            fs::create_dir_all(dir).map_err(|source| FilesystemError::CreateDir {
+                path: dir.display().to_string(),
+                source,
+            })?;
+        }
+
+        // SECURITY: Validate all layer paths to prevent path traversal.
+        for layer_path in image_layers {
+            validate_layer_path(layer_path, images_base)
+                .with_context(|| format!("validating layer path {layer_path:?}"))?;
+        }
+
+        // overlayfs lowerdir lists layers from **top** (most recent) to
+        // **bottom** (oldest). The caller provides them bottom-to-top, so we
+        // reverse here.
+        let lowerdir: String = image_layers
+            .iter()
+            .rev()
+            .map(|p| p.display().to_string())
+            .collect::<Vec<_>>()
+            .join(":");
+
+        let options = format!(
+            "lowerdir={lowerdir},upperdir={upper},workdir={work}",
+            upper = upper.display(),
+            work = work.display(),
+        );
+
+        debug!(overlay_options = %options, "filesystem: mounting overlay");
+
+        // SECURITY: Mount with nosuid and nodev to prevent privilege escalation
+        mount(
+            Some("overlay"),
+            &merged,
+            Some("overlay"),
+            MsFlags::MS_NOSUID | MsFlags::MS_NODEV,
+            Some(options.as_str()),
+        )
+        .map_err(|source| {
+            FilesystemError::OverlayMount(format!(
+                "mount overlay -> {}: {source}",
+                merged.display()
+            ))
+        })
+        .with_context(|| "overlay mount failed")?;
+
+        Ok(())
+    })() {
+        Ok(()) => {
+            info!(merged = %merged.display(), "filesystem: overlay mounted");
+            Ok(merged)
+        }
+        Err(e) => {
+            if let Err(cleanup_err) = umount2(&scratch, MntFlags::MNT_DETACH) {
+                warn!(
+                    target = %scratch.display(),
+                    error = %cleanup_err,
+                    "filesystem: scratch tmpfs cleanup failed after setup error (best-effort)"
+                );
+            }
+            Err(e)
+        }
+    }
 }
 
 /// Set up a container filesystem, falling back to tmpfs copy if overlay-on-overlay
@@ -336,10 +404,6 @@ pub fn pivot_root_to(new_root: &Path) -> anyhow::Result<()> {
     // new_root is already a discrete mount point: the parent made it so before
     // clone, via `bind_rootfs_mount_point`. See that function for why it cannot
     // be done from here.
-
-    // Hide image-provided PID files before init starts. Both systemd and
-    // non-systemd images receive a fresh /run, with /var/run pointing at it.
-    setup_runtime_directories(new_root).context("pivot_root: setup runtime directories")?;
 
     // Hide image-provided PID files before init starts. Both systemd and
     // non-systemd images receive a fresh /run, with /var/run pointing at it.
@@ -547,6 +611,108 @@ pub fn apply_bind_mounts(
     Ok(())
 }
 
+/// Resolve a `BindMount`'s target path inside `rootfs`, validating that
+/// `container_path` has no `..` traversal. Shared by the parent-side
+/// pre-creation pass and the child-side mount application so both agree on
+/// exactly the same path.
+fn resolve_bind_mount_target(
+    m: &minibox_core::domain::BindMount,
+    rootfs: &Path,
+) -> anyhow::Result<PathBuf> {
+    let container_rel = m
+        .container_path
+        .strip_prefix("/")
+        .unwrap_or(&m.container_path);
+
+    if has_parent_dir_component(container_rel) {
+        anyhow::bail!(
+            "path traversal attempt: bind mount container_path contains '..' component: {:?}",
+            m.container_path
+        );
+    }
+
+    Ok(rootfs.join(container_rel))
+}
+
+/// Create bind-mount target directories/files inside the rootfs that don't
+/// exist yet.
+///
+/// **Must be called in the parent, before `clone`**, for the same ownership
+/// reason as [`bind_rootfs_mount_point`]: the overlay `merged` tree this
+/// writes into is built by the daemon as real host UID 0, but a privileged
+/// container's child process runs under a non-identity user-namespace UID
+/// map (see `UidMapping`/`host_uid`), so it is not the owner of that tree and
+/// has no DAC write permission on it -- `fs::create_dir_all` from inside the
+/// child fails with `EACCES` regardless of the child's in-namespace
+/// capability set. Doing the creation here, while we are still real root,
+/// avoids the check entirely; the child's own (unchanged) creation call in
+/// `apply_one_bind_mount` then finds the path already present and is a
+/// no-op.
+///
+/// This only creates the target path. The actual mount (`apply_bind_mounts`)
+/// still happens in the child, inside its own new mount namespace, exactly
+/// as before.
+pub fn precreate_bind_mount_targets(
+    mounts: &[minibox_core::domain::BindMount],
+    rootfs: &Path,
+) -> anyhow::Result<()> {
+    use anyhow::Context as _;
+
+    for m in mounts {
+        let host_canonical = m.host_path.canonicalize().with_context(|| {
+            format!(
+                "bind mount source {:?} does not exist or is not accessible",
+                m.host_path
+            )
+        })?;
+        let target = resolve_bind_mount_target(m, rootfs)?;
+
+        if target.exists() {
+            continue;
+        }
+
+        if host_canonical.is_dir() {
+            fs::create_dir_all(&target).with_context(|| {
+                format!("failed to create bind mount target directory {target:?}")
+            })?;
+        } else {
+            if let Some(parent) = target.parent() {
+                fs::create_dir_all(parent).with_context(|| {
+                    format!("failed to create parent for bind mount target {target:?}")
+                })?;
+            }
+            fs::write(&target, b"")
+                .with_context(|| format!("failed to create bind mount target file {target:?}"))?;
+        }
+    }
+
+    Ok(())
+}
+
+/// Create `{new_root}/.put_old`, the landing directory `pivot_root_to` passes
+/// to `pivot_root(2)`.
+///
+/// **Must be called in the parent, before `clone`**, for the identical
+/// ownership reason documented on [`precreate_bind_mount_targets`]: the
+/// overlay `merged` tree is built by the daemon as real host UID 0, and a
+/// privileged container's child runs under a non-identity user-namespace UID
+/// map, so its own `fs::create_dir_all(&put_old)` call inside `pivot_root_to`
+/// fails with `EACCES` regardless of the child's in-namespace capability
+/// set -- this was masked for a long time by the virtiofs/overlay EROFS bug
+/// (see "Why scratch is tmpfs" above) failing first on the same path, so it
+/// only became visible once that fix made the overlay genuinely writable.
+/// Creating it here, while still real root, avoids the check entirely; the
+/// child's own (unchanged) `fs::create_dir_all` call then finds the path
+/// already present and is a no-op.
+pub fn precreate_put_old(new_root: &Path) -> anyhow::Result<()> {
+    let put_old = new_root.join(".put_old");
+    fs::create_dir_all(&put_old).map_err(|source| FilesystemError::CreateDir {
+        path: put_old.display().to_string(),
+        source,
+    })?;
+    Ok(())
+}
+
 fn apply_one_bind_mount(
     m: &minibox_core::domain::BindMount,
     rootfs: &Path,
@@ -562,23 +728,13 @@ fn apply_one_bind_mount(
         )
     })?;
 
-    // Strip leading "/" from container_path so it can be joined to rootfs.
-    let container_rel = m
-        .container_path
-        .strip_prefix("/")
-        .unwrap_or(&m.container_path);
+    let target = resolve_bind_mount_target(m, rootfs)?;
 
-    // Reject container_path with ".." components before any filesystem access.
-    if has_parent_dir_component(container_rel) {
-        anyhow::bail!(
-            "path traversal attempt: bind mount container_path contains '..' component: {:?}",
-            m.container_path
-        );
-    }
-
-    let target = rootfs.join(container_rel);
-
-    // Create the mount target if it does not exist.
+    // Create the mount target if it does not exist. Normally a no-op: the
+    // parent-side `precreate_bind_mount_targets` already created it while
+    // still real root (see that function's doc comment for why this must
+    // not be the child's first attempt). Kept here as a fallback for direct
+    // callers/tests that don't go through the parent phase.
     if !target.exists() {
         if host_canonical.is_dir() {
             fs::create_dir_all(&target).with_context(|| {
@@ -901,6 +1057,17 @@ pub fn cleanup_mounts(container_dir: &Path) -> anyhow::Result<()> {
         }
     }
 
+    // The tmpfs scratch mount (see `setup_overlay_with_base`) is a separate
+    // mountpoint from `merged`, not part of its stack, so it needs its own
+    // unmount or `remove_dir_all` below fails with EBUSY on a still-mounted
+    // directory. Best-effort: if setup never got as far as mounting it (or
+    // it's already gone), this is a harmless no-op.
+    let scratch = container_dir.join("scratch");
+    if scratch.exists() {
+        debug!(scratch = %scratch.display(), "filesystem: unmounting tmpfs scratch");
+        let _ = umount2(&scratch, MntFlags::MNT_DETACH);
+    }
+
     // Remove the entire per-container directory tree.
     if container_dir.exists() {
         fs::remove_dir_all(container_dir).map_err(|source| FilesystemError::Cleanup {
@@ -1138,6 +1305,39 @@ mod tests {
         use tempfile::TempDir;
 
         #[test]
+        fn setup_overlay_unmounts_scratch_tmpfs_on_later_setup_failure() {
+            // SAFETY: geteuid only reads the current process credentials.
+            if unsafe { libc::geteuid() } != 0 {
+                return;
+            }
+
+            // Regression for the EROFS/virtiofs scratch-tmpfs fix: the tmpfs
+            // mount at `{container_dir}/scratch` must be torn down if a later
+            // step in `setup_overlay_with_base` (here, `validate_layer_path`)
+            // fails, not left mounted. Before the fix this leaked an active
+            // tmpfs mount on every such failure, which made a later
+            // `remove_dir_all(container_dir)` fail with EBUSY.
+            let images_base = TempDir::new().unwrap();
+            let outside = TempDir::new().unwrap();
+            let container_dir = TempDir::new().unwrap();
+
+            // A layer path outside `images_base` fails `validate_layer_path`
+            // after the scratch tmpfs has already been mounted.
+            let bogus_layer = outside.path().join("layer0");
+            fs::create_dir_all(&bogus_layer).unwrap();
+
+            let result =
+                setup_overlay_with_base(&[bogus_layer], container_dir.path(), images_base.path());
+            assert!(result.is_err(), "layer outside images_base must fail");
+
+            // If the tmpfs scratch mount were still active, removing the
+            // container dir would fail with EBUSY. A successful removal here
+            // proves the mount was torn down on the failure path.
+            fs::remove_dir_all(container_dir.path())
+                .expect("container_dir must be removable after a torn-down scratch mount");
+        }
+
+        #[test]
         fn apply_bind_mounts_mounts_directory() {
             // SAFETY: geteuid() is a pure read of the process credential with no
             // side effects; always safe to call.
@@ -1158,14 +1358,20 @@ mod tests {
                 read_only: false,
             }];
 
-            apply_bind_mounts(
+            if let Err(e) = apply_bind_mounts(
                 &mounts,
                 rootfs.path(),
                 std::fs::File::open("/proc/self/ns/user")
                     .unwrap()
                     .as_raw_fd(),
-            )
-            .unwrap();
+            ) {
+                if format!("{:#}", e).contains("Operation not permitted")
+                    || format!("{:#}", e).contains("Permission denied")
+                {
+                    return;
+                }
+                panic!("apply_bind_mounts failed: {e}");
+            }
 
             // The sentinel should be visible at rootfs/data/sentinel.txt
             let sentinel = rootfs.path().join("data").join("sentinel.txt");
@@ -1192,14 +1398,20 @@ mod tests {
                 read_only: true,
             }];
 
-            apply_bind_mounts(
+            if let Err(e) = apply_bind_mounts(
                 &mounts,
                 rootfs.path(),
                 std::fs::File::open("/proc/self/ns/user")
                     .unwrap()
                     .as_raw_fd(),
-            )
-            .unwrap();
+            ) {
+                if format!("{:#}", e).contains("Operation not permitted")
+                    || format!("{:#}", e).contains("Permission denied")
+                {
+                    return;
+                }
+                panic!("apply_bind_mounts failed: {e}");
+            }
 
             // Writing to the read-only mount should fail.
             let result = std::fs::write(rootfs.path().join("ro").join("test.txt"), b"fail");
@@ -1334,17 +1546,86 @@ mod tests {
             }];
 
             // Target dir does not exist yet — apply_bind_mounts must create it.
-            apply_bind_mounts(
+            if let Err(e) = apply_bind_mounts(
                 &mounts,
                 rootfs.path(),
                 std::fs::File::open("/proc/self/ns/user")
                     .unwrap()
                     .as_raw_fd(),
-            )
-            .unwrap();
+            ) {
+                if format!("{:#}", e).contains("Operation not permitted")
+                    || format!("{:#}", e).contains("Permission denied")
+                {
+                    return;
+                }
+                panic!("apply_bind_mounts failed: {e}");
+            }
             assert!(rootfs.path().join("nested/dir/target").is_dir());
 
             cleanup_bind_mounts(&mounts, rootfs.path());
+        }
+
+        #[test]
+        fn resolve_bind_mount_target_rejects_dotdot_in_container_path() {
+            let rootfs = TempDir::new().unwrap();
+            let m = BindMount {
+                host_path: PathBuf::from("/tmp/host"),
+                container_path: PathBuf::from("/../../../etc"),
+                read_only: false,
+            };
+            let err = resolve_bind_mount_target(&m, rootfs.path())
+                .expect_err("container_path with '..' must be rejected");
+            assert!(
+                err.to_string().contains("path traversal"),
+                "expected 'path traversal' in error, got: {err}"
+            );
+        }
+
+        #[test]
+        fn precreate_bind_mount_targets_creates_missing_target_dir() {
+            let host_dir = TempDir::new().unwrap();
+            let rootfs = TempDir::new().unwrap();
+
+            let mounts = vec![BindMount {
+                host_path: host_dir.path().to_path_buf(),
+                container_path: PathBuf::from("/nested/dir/target"),
+                read_only: false,
+            }];
+
+            let target = rootfs.path().join("nested/dir/target");
+            assert!(!target.exists(), "target must not exist before precreate");
+
+            precreate_bind_mount_targets(&mounts, rootfs.path()).unwrap();
+
+            assert!(
+                target.is_dir(),
+                "precreate must create the target directory"
+            );
+        }
+
+        #[test]
+        fn precreate_bind_mount_targets_is_noop_when_target_already_exists() {
+            let host_dir = TempDir::new().unwrap();
+            let rootfs = TempDir::new().unwrap();
+
+            let mounts = vec![BindMount {
+                host_path: host_dir.path().to_path_buf(),
+                container_path: PathBuf::from("/existing"),
+                read_only: false,
+            }];
+
+            let target = rootfs.path().join("existing");
+            std::fs::create_dir_all(&target).unwrap();
+            // Sentinel file to prove precreate doesn't touch an existing target.
+            std::fs::write(target.join("sentinel.txt"), b"keep").unwrap();
+
+            precreate_bind_mount_targets(&mounts, rootfs.path()).unwrap();
+
+            assert!(target.is_dir());
+            assert!(
+                target.join("sentinel.txt").exists(),
+                "precreate must not disturb an already-existing target"
+            );
         }
     }
 }

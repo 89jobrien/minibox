@@ -923,6 +923,7 @@ async fn test_handle_commit_no_adapter_returns_error() {
         None,
         vec![],
         None,
+        false,
         state,
         deps,
         tx,
@@ -958,6 +959,7 @@ async fn test_handle_commit_invalid_container_id_returns_error() {
         None,
         vec![],
         None,
+        false,
         state,
         deps,
         tx,
@@ -993,6 +995,7 @@ async fn test_handle_commit_success() {
         Some("test commit".to_string()),
         vec![],
         None,
+        false,
         state,
         deps,
         tx,
@@ -1362,6 +1365,7 @@ async fn test_handle_commit_adapter_failure_returns_error() {
         None,
         vec![],
         None,
+        false,
         state,
         deps,
         tx,
@@ -1490,6 +1494,7 @@ async fn test_handle_run_invalid_platform_returns_error() {
             name: None,
             platform: Some("not/a/valid/platform/triple".to_string()),
             cgroup_parent: None,
+            dind: false,
             priority: None,
             policy_override: None,
         },
@@ -1778,6 +1783,7 @@ async fn test_handle_update_containers_collects_source_image_refs() {
         creation_params: None,
         manifest_path: None,
         workload_digest: None,
+        temp_dir_path: None,
     };
     state.add_container(record).await;
 
@@ -1867,6 +1873,7 @@ async fn test_handle_update_restart_stops_running_containers() {
         creation_params: None,
         manifest_path: None,
         workload_digest: None,
+        temp_dir_path: None,
     };
     state.add_container(record).await;
 

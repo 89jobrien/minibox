@@ -110,10 +110,8 @@ async fn handle_run_once(
             tag: tag,
             command: command,
             memory_limit_bytes: None,
-            cpu_weight: // memory_limit_bytes
-        None,
-            ephemeral: // cpu_weight
-        false,
+            cpu_weight: None, // memory_limit_bytes
+            ephemeral: false, // cpu_weight
             network: None,
             mounts: vec![],
             privileged: false,
@@ -121,7 +119,10 @@ async fn handle_run_once(
             env: vec![],
             name: None,
             platform: None,
-            cgroup_parent: None, priority: None, policy_override: None,
+            cgroup_parent: None,
+            dind: false,
+            priority: None,
+            policy_override: None,
         },
         state,
         deps,
@@ -225,7 +226,7 @@ async fn test_native_adapter_suite_run_returns_container_created() {
     .await;
 
     match response {
-        DaemonResponse::ContainerCreated { id } => {
+        DaemonResponse::ContainerCreated { id, .. } => {
             assert!(!id.is_empty(), "container id must be non-empty");
         }
         other => panic!("native suite: expected ContainerCreated, got {other:?}"),
@@ -298,7 +299,7 @@ async fn test_gke_adapter_suite_run_returns_container_created() {
     .await;
 
     match response {
-        DaemonResponse::ContainerCreated { id } => {
+        DaemonResponse::ContainerCreated { id, .. } => {
             assert!(!id.is_empty(), "gke suite: container id must be non-empty");
         }
         other => panic!("gke suite: expected ContainerCreated, got {other:?}"),
@@ -381,7 +382,7 @@ async fn test_colima_adapter_suite_run_returns_container_created() {
     .await;
 
     match response {
-        DaemonResponse::ContainerCreated { id } => {
+        DaemonResponse::ContainerCreated { id, .. } => {
             assert!(
                 !id.is_empty(),
                 "colima suite: container id must be non-empty"

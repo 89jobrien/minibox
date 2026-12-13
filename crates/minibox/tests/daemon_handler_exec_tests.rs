@@ -318,6 +318,7 @@ async fn test_handler_with_dropped_receiver_does_not_panic() {
             name: None,
             platform: None,
             cgroup_parent: None,
+            dind: false,
             priority: None,
             policy_override: None,
         },
@@ -468,6 +469,7 @@ async fn test_handle_logs_missing_log_dir_sends_success() {
             name: None,
             platform: None,
             cgroup_parent: None,
+            dind: false,
             priority: None,
             policy_override: None,
         },
@@ -477,7 +479,7 @@ async fn test_handle_logs_missing_log_dir_sends_success() {
     )
     .await;
     let container_id = match rx_run.recv().await.expect("unwrap in test") {
-        DaemonResponse::ContainerCreated { id } => id,
+        DaemonResponse::ContainerCreated { id, .. } => id,
         other => panic!("expected ContainerCreated, got {other:?}"),
     };
 
@@ -516,6 +518,7 @@ async fn test_handle_run_duplicate_name_second_attempt_returns_error() {
             name: Some("mycontainer".to_string()),
             platform: None,
             cgroup_parent: None,
+            dind: false,
             priority: None,
             policy_override: None,
         },
@@ -547,6 +550,7 @@ async fn test_handle_run_duplicate_name_second_attempt_returns_error() {
             name: Some("mycontainer".to_string()),
             platform: None,
             cgroup_parent: None,
+            dind: false,
             priority: None,
             policy_override: None,
         },
@@ -605,6 +609,7 @@ async fn test_handle_run_network_setup_failure_bridge_mode() {
             name: None,
             platform: None,
             cgroup_parent: None,
+            dind: false,
             priority: None,
             policy_override: None,
         },

@@ -233,10 +233,7 @@ impl DaemonFixture {
     /// Snapshot of every daemon stdout/stderr line captured so far, in the
     /// (interleaved) order the drain threads observed them.
     fn daemon_log(&self) -> Vec<String> {
-        self.log_lines
-            .lock()
-            .map(|lines| lines.clone())
-            .unwrap_or_default()
+        self.log_lines.lock().map_or_default(|lines| lines.clone())
     }
 
     fn cli(&self, args: &[&str]) -> Command {

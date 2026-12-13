@@ -24,6 +24,7 @@ path = "src/bin/minibox-cni-verify.rs"
 
 [dependencies]
 minibox-core = { workspace = true }
+semver = { workspace = true }
 anyhow = { workspace = true }
 async-trait = { workspace = true }
 dashmap = { workspace = true }

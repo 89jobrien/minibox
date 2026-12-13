@@ -5,13 +5,11 @@ pipeline: minibox_pre_commit
 #
 # Run: crux run .crux/pre-commit.crux
 budget: { calls: 8 }
-
 steps:
   - step: fmt
     handler: shell::exec
     args:
       cmd: "cargo fmt --all --check"
-
   - step: clippy
     handler: shell::exec
     args:
@@ -35,7 +33,6 @@ steps:
     handler: shell::exec
     args:
       cmd: "cargo xtask lint-docs"
-
   - step: done
     handler: ctrl::log
     args:

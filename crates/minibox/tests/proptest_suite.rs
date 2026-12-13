@@ -109,6 +109,10 @@ fn arb_request() -> impl Strategy<Value = DaemonRequest> {
                         execution_context: None,
                         platform: None,
                         cgroup_parent: None,
+                        dind: false,
+                        dind_debug: false,
+                        client_version: None,
+                        isolation: None,
                     }
                 }
             ),
@@ -293,7 +297,10 @@ fn arb_container_event() -> impl Strategy<Value = ContainerEvent> {
 
 fn arb_response() -> impl Strategy<Value = DaemonResponse> {
     prop_oneof![
-        any::<String>().prop_map(|id| DaemonResponse::ContainerCreated { id }),
+        any::<String>().prop_map(|id| DaemonResponse::ContainerCreated {
+            id,
+            isolation: None
+        }),
         any::<String>().prop_map(|message| DaemonResponse::Success { message }),
         any::<String>().prop_map(|id| DaemonResponse::ContainerPaused { id }),
         any::<String>().prop_map(|id| DaemonResponse::ContainerResumed { id }),
@@ -420,6 +427,10 @@ proptest! {
             execution_context: None,
             platform,
             cgroup_parent: None,
+            dind: false,
+            dind_debug: false,
+            client_version: None,
+            isolation: None,
         };
         let encoded = encode_request(&req).expect("encode must succeed");
         let decoded = decode_request(&encoded).expect("decode must succeed");

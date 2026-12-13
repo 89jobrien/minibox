@@ -94,6 +94,7 @@ async fn handle_run_once(
             name: None,
             platform: None,
             cgroup_parent: None,
+            dind: false,
             priority: None,
             policy_override: None,
         },
@@ -570,7 +571,7 @@ mod conformance {
         .await;
 
         let container_id = match create_response {
-            DaemonResponse::ContainerCreated { id } => id,
+            DaemonResponse::ContainerCreated { id, .. } => id,
             _ => panic!("Expected ContainerCreated"),
         };
 
@@ -725,6 +726,7 @@ mod commit_conformance {
             message: Some("commit test".to_string()),
             env_overrides: vec![],
             cmd_override: None,
+            include_volumes: false,
         };
         let meta = committer
             .commit(&container_id, "conformance-image:v1", &config)
@@ -770,6 +772,7 @@ mod commit_conformance {
             message: None,
             env_overrides: vec![],
             cmd_override: None,
+            include_volumes: false,
         };
 
         let meta_a = committer_a
@@ -959,7 +962,7 @@ mod lifecycle_conformance {
         )
         .await;
         let id = match create_response {
-            DaemonResponse::ContainerCreated { id } => id,
+            DaemonResponse::ContainerCreated { id, .. } => id,
             _ => panic!("expected ContainerCreated"),
         };
 
@@ -998,7 +1001,7 @@ mod lifecycle_conformance {
         )
         .await;
         let id = match create_response {
-            DaemonResponse::ContainerCreated { id } => id,
+            DaemonResponse::ContainerCreated { id, .. } => id,
             _ => panic!("expected ContainerCreated"),
         };
 
@@ -1761,6 +1764,7 @@ mod krun_suite {
                 name: None,
                 platform: None,
                 cgroup_parent: None,
+                dind: false,
                 priority: None,
                 policy_override: None,
             },
@@ -1800,7 +1804,7 @@ mod krun_suite {
             matches!(response, DaemonResponse::ContainerCreated { .. }),
             "K-H-01: expected ContainerCreated, got: {response:?}"
         );
-        if let DaemonResponse::ContainerCreated { id } = response {
+        if let DaemonResponse::ContainerCreated { id, .. } = response {
             assert!(!id.is_empty(), "K-H-01: container ID must not be empty");
         }
     }
@@ -1838,6 +1842,7 @@ mod krun_suite {
                 cgroup_parent: None,
                 priority: None,
                 policy_override: None,
+                dind: false,
             },
             state,
             deps,
@@ -1916,7 +1921,7 @@ mod krun_suite {
         .await;
 
         let container_id = match response {
-            DaemonResponse::ContainerCreated { id } => id,
+            DaemonResponse::ContainerCreated { id, .. } => id,
             other => panic!("K-H-04: expected ContainerCreated, got: {other:?}"),
         };
 
@@ -1957,7 +1962,7 @@ mod krun_suite {
         .await;
 
         let container_id = match response {
-            DaemonResponse::ContainerCreated { id } => id,
+            DaemonResponse::ContainerCreated { id, .. } => id,
             other => panic!("K-H-05: expected ContainerCreated, got: {other:?}"),
         };
 
@@ -2039,6 +2044,7 @@ mod pause_resume_conformance {
             creation_params: None,
             manifest_path: None,
             workload_digest: None,
+            temp_dir_path: None,
         }
     }
 
@@ -2319,7 +2325,7 @@ mod logs_conformance {
         )
         .await;
         let id = match create_resp {
-            DaemonResponse::ContainerCreated { id } => id,
+            DaemonResponse::ContainerCreated { id, .. } => id,
             _ => panic!("expected ContainerCreated, got: {create_resp:?}"),
         };
 
@@ -2360,7 +2366,7 @@ mod logs_conformance {
         )
         .await;
         let id = match create_resp {
-            DaemonResponse::ContainerCreated { id } => id,
+            DaemonResponse::ContainerCreated { id, .. } => id,
             _ => panic!("expected ContainerCreated, got: {create_resp:?}"),
         };
 
@@ -2436,7 +2442,7 @@ mod list_conformance {
         )
         .await;
         let id = match create_resp {
-            DaemonResponse::ContainerCreated { id } => id,
+            DaemonResponse::ContainerCreated { id, .. } => id,
             _ => panic!("expected ContainerCreated, got: {create_resp:?}"),
         };
 
@@ -2487,7 +2493,7 @@ mod list_conformance {
         )
         .await;
         let id = match create_resp {
-            DaemonResponse::ContainerCreated { id } => id,
+            DaemonResponse::ContainerCreated { id, .. } => id,
             _ => panic!("expected ContainerCreated, got: {create_resp:?}"),
         };
 
@@ -2543,7 +2549,7 @@ mod list_conformance {
         )
         .await;
         let id = match create_resp {
-            DaemonResponse::ContainerCreated { id } => id,
+            DaemonResponse::ContainerCreated { id, .. } => id,
             _ => panic!("expected ContainerCreated, got: {create_resp:?}"),
         };
 
@@ -2712,6 +2718,7 @@ mod policy_conformance {
                 cgroup_parent: None,
                 priority: None,
                 policy_override: None,
+                dind: false,
             },
             state,
             deps,

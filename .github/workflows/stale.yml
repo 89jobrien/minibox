@@ -1,0 +1,14 @@
+name: stale
+
+on:
+  schedule:
+    - cron: "30 3 * * 1"
+  workflow_dispatch:
+
+jobs:
+  stale:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    uses: 89jobrien/.github/.github/workflows/stale.yml@0802788396d9720f26d50cf0eabded2b83f6fdf7 # main

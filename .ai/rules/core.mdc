@@ -3,6 +3,7 @@ description:
 globs:
 alwaysApply: true
 ---
+
 ## Core rules — Plan / Act (match GitHub Copilot instructions)
 
 You have two modes of operation:

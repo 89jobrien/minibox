@@ -193,6 +193,9 @@ pub fn verify(sh: &Shell, root: &Path) -> Result<()> {
         eprintln!("--- verify: docs audit (quick) ---");
         docs_audit::run(&sh, &root, docs_audit::Mode::Quick { strict: false })?;
 
+        eprintln!("--- verify: docs staleness ---");
+        docs_audit::enforce_staleness(&sh, &root)?;
+
         eprintln!("verify gate passed");
         Ok(())
     })
@@ -292,7 +295,7 @@ pub fn pre_commit(sh: &Shell) -> Result<()> {
     // `docs/` on every commit, so any commit produced a wall of date-only
     // diffs across docs/core/*.mbx.md. A doc whose only staged change is the
     // stamp itself is skipped, so the date can never drift forward on its own.
-    restamp_staged_docs(sh)?;
+    restamp_staged_docs(sh, &root)?;
     // Warn (non-fatal) if generated artifacts are tracked by git.
     check_repo_cleanliness(sh);
     eprintln!("pre-commit checks passed");
@@ -306,8 +309,8 @@ pub fn pre_commit(sh: &Shell) -> Result<()> {
 /// were *already* staged, mirroring `restage_staged_rust`'s discipline: a
 /// broad pathspec would sweep in another agent's or a parallel worktree's
 /// uncommitted doc edits.
-fn restamp_staged_docs(sh: &Shell) -> Result<()> {
-    let candidates = staged_doc_paths(sh)?;
+fn restamp_staged_docs(sh: &Shell, root: &Path) -> Result<()> {
+    let candidates = staged_doc_paths(sh, root)?;
     if candidates.is_empty() {
         return Ok(());
     }
@@ -498,9 +501,11 @@ fn musl_check_required() -> bool {
 
 /// Unit tests (any platform, matches CI).
 ///
-/// Runs `--lib` tests only (no integration test files that require Linux root
-/// or a running daemon). On Linux, excludes macbox (macOS-only crate) to match
-/// CI behavior. Integration and e2e tests have dedicated gates.
+/// Runs `--lib` tests for the workspace, plus `--bins` tests for xtask. xtask is
+/// a binary crate, so its inline tests live outside `--lib` and need their own
+/// run. No integration test files that require Linux root or a running daemon.
+/// On Linux, excludes macbox (macOS-only crate) to match CI behavior.
+/// Integration and e2e tests have dedicated gates.
 ///
 /// Set `MINIBOX_FAIL_FAST=true` to stop on the first test failure.
 pub fn test_unit(sh: &Shell) -> Result<()> {
@@ -520,6 +525,9 @@ pub fn test_unit(sh: &Shell) -> Result<()> {
             .run()
             .context("nextest workspace --lib tests failed")?;
         }
+        cmd!(sh, "cargo nextest run -p xtask --bins {fail_fast...}")
+            .run()
+            .context("nextest xtask --bins tests failed")?;
         check_minibox_testsuite_has_tests(&sh)?;
         Ok(())
     })
@@ -1194,6 +1202,7 @@ mod tests {
         musl_check_required, nextest_output_is_zero_tests, parse_conformance_result,
         parse_handler_fn_coverage, phase_2_skipped,
     };
+    use std::path::PathBuf;
 
     /// Serialize env-mutating tests (Rust 2024: `set_var`/`remove_var` are unsafe).
     static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -1255,6 +1264,56 @@ mod tests {
         // SAFETY: serialized via ENV_LOCK
         unsafe { std::env::remove_var("SKIP_PHASE_2") };
         assert!(!phase_2_skipped());
+    }
+
+    /// Regression: `restamp_staged_docs` used to feed staged *deletions* to
+    /// `git add -u`, which aborts the whole commit with "pathspec did not match
+    /// any files". That made any commit removing a file under `docs/`
+    /// impossible to land through the pre-commit gate.
+    #[test]
+    fn staged_doc_paths_excludes_staged_deletions() {
+        use xshell::Shell;
+
+        let dir = tempfile::tempdir().expect("temp dir");
+        let root = dir.path();
+        let sh = Shell::new().expect("shell");
+
+        let git = |args: &str| {
+            let out = std::process::Command::new("git")
+                .args(args.split_whitespace())
+                .current_dir(root)
+                .output()
+                .expect("git runs");
+            assert!(
+                out.status.success(),
+                "git {args} failed: {}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+        };
+
+        git("init -q");
+        git("config user.email test@example.com");
+        git("config user.name test");
+
+        std::fs::create_dir_all(root.join("docs/core")).expect("docs/core");
+        std::fs::write(root.join("docs/core/KEPT.md"), "kept\n").expect("write kept");
+        std::fs::write(root.join("docs/core/GONE.md"), "gone\n").expect("write gone");
+        std::fs::write(root.join("README.md"), "not a doc\n").expect("write readme");
+        git("add -A");
+        git("commit -q -m seed");
+
+        // Stage an edit to one doc and the deletion of the other.
+        std::fs::write(root.join("docs/core/KEPT.md"), "kept\nedited\n").expect("edit kept");
+        git("add docs/core/KEPT.md");
+        git("rm -q docs/core/GONE.md");
+
+        let staged = super::staged_doc_paths(&sh, root).expect("collect staged docs");
+
+        assert_eq!(
+            staged,
+            vec![PathBuf::from("docs/core/KEPT.md")],
+            "the deleted doc must be filtered out or `git add -u` fails the commit"
+        );
     }
 
     #[test]
@@ -1966,12 +2025,13 @@ mod agentlint_semantic_tests {
     }
 }
 
-/// Returns `["--fail-fast"]` when `MINIBOX_FAIL_FAST=true`, otherwise empty.
-fn fail_fast_flag() -> Vec<&'static str> {
+/// Returns `Some("--fail-fast")` when `MINIBOX_FAIL_FAST=true`, otherwise `None`.
+/// `Option<&str>` is `Copy`, so call sites can splat it into several `cmd!` invocations.
+fn fail_fast_flag() -> Option<&'static str> {
     if std::env::var("MINIBOX_FAIL_FAST").as_deref() == Ok("true") {
-        vec!["--fail-fast"]
+        Some("--fail-fast")
     } else {
-        vec![]
+        None
     }
 }
 
@@ -2004,13 +2064,17 @@ fn staged_workflow_files(sh: &Shell) -> Result<bool> {
         .any(|l| l.starts_with(".github/workflows/") || l == ".github/actionlint.yaml"))
 }
 
-/// Staged markdown paths under `docs/`.
+/// Staged markdown paths under `docs/`, relative to `root`.
 ///
 /// Used to scope the `Last updated:` stamp pass to the docs a commit actually
 /// touches, instead of restamping the entire docs tree on every commit.
+///
+/// Staged deletions are excluded. A deleted doc has no stamp to advance, and
+/// handing its path to the `git add -u` in [`restamp_staged_docs`] would abort
+/// the whole commit with "pathspec did not match any files".
 #[allow(clippy::case_sensitive_file_extension_comparisons)]
-fn staged_doc_paths(sh: &Shell) -> Result<Vec<PathBuf>> {
-    let staged = cmd!(sh, "git diff --cached --name-only")
+fn staged_doc_paths(sh: &Shell, root: &Path) -> Result<Vec<PathBuf>> {
+    let staged = cmd!(sh, "git -C {root} diff --cached --name-only")
         .output()
         .context("git diff --cached failed")?;
     let staged = String::from_utf8_lossy(&staged.stdout);
@@ -2018,6 +2082,7 @@ fn staged_doc_paths(sh: &Shell) -> Result<Vec<PathBuf>> {
         .lines()
         .filter(|l| l.starts_with("docs/") && l.ends_with(".md"))
         .map(PathBuf::from)
+        .filter(|p| root.join(p).exists())
         .collect())
 }
 
@@ -2066,7 +2131,10 @@ fn staged_rust_files(sh: &Shell) -> Result<bool> {
 /// pick up `.RS` or other case variants a filesystem may report.
 #[allow(clippy::case_sensitive_file_extension_comparisons)]
 fn staged_rust_paths(sh: &Shell) -> Result<Vec<String>> {
-    let staged = cmd!(sh, "git diff --cached --name-only")
+    // `--diff-filter=d` drops deletions: `git add -u -- <deleted path>` fails with a
+    // pathspec error once the file is gone, which made any commit that deletes a
+    // `.rs` file fail the pre-commit gate.
+    let staged = cmd!(sh, "git diff --cached --name-only --diff-filter=d")
         .output()
         .context("git diff --cached failed")?;
     let staged = String::from_utf8_lossy(&staged.stdout);
