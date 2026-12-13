@@ -5,64 +5,64 @@
 ### Core container lifecycle (Linux native adapter)
 
 - **Pull**:
-    - OCI image pull from Docker Hub v2 + ghcr.io,
-    - anonymous auth,
-    - parallel layer downloads,
-    - content-addressed caching
+  - OCI image pull from Docker Hub v2 + ghcr.io,
+  - anonymous auth,
+  - parallel layer downloads,
+  - content-addressed caching
 - **Run**:
-    - Full namespace isolation (PID, NET, UTS, IPC, MNT),
-    - cgroups v2 resource limits (memory, CPU weight, PID limit),
-    - overlay filesystem layering
+  - Full namespace isolation (PID, NET, UTS, IPC, MNT),
+  - cgroups v2 resource limits (memory, CPU weight, PID limit),
+  - overlay filesystem layering
 - **Exec**:
-    - setns-based exec with PTY support (`-it`),
-    - interactive terminal
+  - setns-based exec with PTY support (`-it`),
+  - interactive terminal
 - **Stop/rm**:
-    - Graceful shutdown with signal forwarding,
-    - cleanup of cgroups + overlay mounts
+  - Graceful shutdown with signal forwarding,
+  - cleanup of cgroups + overlay mounts
 - **ps**:
-    - List running/stopped containers with status, image, command, created
+  - List running/stopped containers with status, image, command, created
 - **logs**:
-    - Stored stdout/stderr capture per container
+  - Stored stdout/stderr capture per container
 - **events**:
-    - `minibox events` streams lifecycle events via event bus
+  - `minibox events` streams lifecycle events via event bus
 - **pause/resume**:
-    - cgroup.freeze-based pause/resume
+  - cgroup.freeze-based pause/resume
 - **Bind mounts**:
-    - `-v`/`--mount` with host path validation
+  - `-v`/`--mount` with host path validation
 - **Privileged mode**:
-    - `--privileged` flag
+  - `--privileged` flag
 - **Bridge networking**:
-    - veth pairs,
-    - NAT via iptables DNAT
-    - `MINIBOX_NETWORK_MODE=bridge`
+  - veth pairs,
+  - NAT via iptables DNAT
+  - `MINIBOX_NETWORK_MODE=bridge`
 - **Image management**:
-    - prune / rmi with lease-based ImageGarbageCollector
+  - prune / rmi with lease-based ImageGarbageCollector
 - **Image build pipeline**:
-    - push,
-    - commit,
-    - build (experimental)
+  - push,
+  - commit,
+  - build (experimental)
 - **Port forwarding**:
-    - DNAT via iptables in bridge network mode
-    - `BridgeNetwork::apply_port_mappings`
-    - teardown on cleanup
+  - DNAT via iptables in bridge network mode
+  - `BridgeNetwork::apply_port_mappings`
+  - teardown on cleanup
 - **DNS config**:
-    - defaults to 8.8.8.8 + 8.8.4.4,
-    - configurable per container
+  - defaults to 8.8.8.8 + 8.8.4.4,
+  - configurable per container
 - **Execution manifest**:
-    - persisted before spawn,
-    - workload digest,
-    - env value
-    - SHA-256 (never plaintext),
-    - policy evaluation via `mbx verify`
+  - persisted before spawn,
+  - workload digest,
+  - env value
+  - SHA-256 (never plaintext),
+  - policy evaluation via `mbx verify`
 - **OTEL trace export**:
-    - full OTLP/gRPC exporter via opentelemetry 0.32,
-    - batch export, graceful fallback,
-    - OtelGuard shutdown
-    - Wired in miniboxd main.
+  - full OTLP/gRPC exporter via opentelemetry 0.32,
+  - batch export, graceful fallback,
+  - OtelGuard shutdown
+  - Wired in miniboxd main.
 - **Auth-policy gate**:
-    - `ContainerPolicy` deny-by-default for bind mounts and privileged mode
-    - Env-var opt-in (`MINIBOX_ALLOW_BIND_MOUNTS`, `MINIBOX_ALLOW_PRIVILEGED`)
-    - `validate_policy()` enforced on every run request
+  - `ContainerPolicy` deny-by-default for bind mounts and privileged mode
+  - Env-var opt-in (`MINIBOX_ALLOW_BIND_MOUNTS`, `MINIBOX_ALLOW_PRIVILEGED`)
+  - `validate_policy()` enforced on every run request
 
 ### GKE adapter
 
@@ -106,17 +106,17 @@
 
 - `cargo xtask prepush` is the gate that builds, lints, and tests: musl cross-build,
   release build, release lib tests, vm_checkpoint, and the 123-test conformance suite.
-- `cargo xtask pre-commit` is conditional. `xtask/src/gates.rs:245` wraps fmt, clippy, and
-  the architecture check in `if rust_staged`, so with no Rust staged it runs docs-lint only
-  and still prints "pre-commit checks passed". It runs no release build and no tests.
-  A gate that skips its work should report the skip rather than a generic pass.
+- `cargo xtask pre-commit` runs clippy and the architecture check unconditionally
+  (`xtask/src/gates.rs`, fixed after the earlier `if rust_staged` wrapping let docs-only
+  commits pass without compiling). Only `cargo fmt` and re-staging are gated on staged Rust.
+  It runs no release build and no tests; `prepush` does.
 
 ### CI pipeline
 
-- 15 GHA workflows covering CI/PR/merge, macOS, conformance, context snapshots,
-  stability and protocol gates, clippy review, nightly audits, promotion, releases,
-  package publishing, and issue summaries
-- Self-hosted runner on VPS for Linux-specific tests
+- 11 GHA workflows (`.github/workflows/`): ci, conformance, macos, merge, nightly, pages,
+  protocol-drift, publish-mbx, release, stability-gates, summary
+- No self-hosted runner is registered (see Known issues); Linux-root jobs in `merge.yml`
+  stay pending
 - Pre-commit/pre-push local gates via cargo xtask
 
 ### Developer tooling
@@ -135,6 +135,13 @@
 - `cargo xtask promote` — branch cascade (develop->staging->release->main)
 
 ## Recently completed
+
+- **Gate unblock, 2026-11-22** (`441ba738`, `d2bcc999`, `54e17203`, `e8d24d08`,
+  `5275798c`) — clippy `map_unwrap_or`/`redundant_clone` fixes across 8 files (rust
+  1.100); `mbx` CLI conformance tests moved to `assert_cmd::cargo_bin_cmd!` because
+  nextest 0.9.129 does not set `CARGO_BIN_EXE_*` at runtime and the new cargo layout has
+  no `deps/`; `.githooks/pre-commit` now skips `rust-gate-pre-commit.nu` when absent;
+  secret-scanner reads `.secret-allowlist` from the repo root.
 - **`mbx build` COPY/VM-bridging gap fixed on the smolvm adapter**
   (2026-10-15, uncommitted) — `COPY`/`ADD` wrote to minibox's host-side
   layer-snapshot mechanism, but RUN steps on smolvm execute inside a
@@ -241,7 +248,6 @@
   typed stdio MCP tools backed by `minibox-core::client::DaemonClient`,
   policy-gated mutating/high-risk options, miette diagnostics, and unit +
   stdio integration tests.
-
 - **smolvm async/sync boundary fix** — `SmolVmRegistry`/`SmolVmRuntime::vm_exec` and the
   spawn_process command path ran `std::process::Command::output()` inline in async fns with
   no `spawn_blocking`, starving the tokio worker on long-running VM ops (boot+pull+workload
@@ -334,49 +340,10 @@
   (`crates/minibox/src/daemon/handler/run/preparation.rs` matches `dind: _`), so
   all provisioning is client-side.
 
-- **DinD (Docker-in-Docker) for `mbx run --dind` — daemon-owned provisioning**
-  (2026-10-27, branch `dind-daemon-ownership`, worktree
-  `/Users/joe/dev/minibox-dind-daemon-ownership`) — provisioning moved from
-  the `mbx` CLI client into the daemon, per
-  `.ctx/godmode/plans/2026-10-27-dind-daemon-ownership.md` (t3-t6):
-  - **t3** (`bdf27e7c`) — daemon's `prepare_run` now stages the nested
-    daemon/CLI/wrapper and computes mounts/env itself
-    (`crates/minibox/src/daemon/handler/run/dind.rs`,
-    `model.rs::apply_dind_provisioning`, wired in `preparation.rs`), instead
-    of the client doing it before sending `DaemonRequest::Run`.
-  - **t4** (`bd16945d`) — `remove_inner` (`lifecycle.rs`) now removes the
-    DinD staging dir via the new `ContainerRecord.temp_dir_path` field when a
-    container is removed, closing the "detached run, client exits before
-    container stops" leak that `.ctx/godmode/plans/2026-10-22-dind-tier3-techdebt.md`
-    Item 2 was written against. TDD: new test
-    `test_remove_inner_cleans_up_dind_staging_dir` in
-    `daemon_handler_lifecycle_tests.rs`, confirmed red then green (956 tests
-    pass).
-  - **t5** (`d65580cf`) — deleted all client-side staging code from
-    `crates/mbx/src/commands/run.rs` (the `DIND_*_PATH` constants,
-    `DindProvisioning`, `find_miniboxd_binary`, `validate_dind_binary`,
-    `dind_provision`/`stage_dind`, `dind_entrypoint_script_for_container`,
-    and their unit tests). Kept `effective_privileged` and `get_cli_version`
-    — the client still computes `privileged` locally and still passes
-    `dind`/`dind_debug`/`client_version` through the protocol request; the
-    daemon does not itself force `privileged` for `dind` requests.
-  - **t6** (`b03daacf`) — fixed `crates/mbx/tests/cli_dind.rs`'s stale
-    "`mbx` looks up `miniboxd`" doc comment and moved the test's `PATH`
-    override from the `mbx` client's `Command` to the `miniboxd` daemon's
-    `Command`, since it's now the daemon process that calls
-    `find_miniboxd_binary`. Could not compile-verify on this host — the file
-    is gated `#![cfg(all(unix, feature = "subprocess-tests"))]` and `taskit
-    check lint`/`check fmt` have no `--features` flag; only `fmt` coverage
-    confirmed clean.
-  - Still unproven: `cli_dind.rs`'s `dind_run_starts_nested_daemon` remains
-    `#[ignore]` and has never run on a Linux/cgroup-v2 host, before or after
-    this change.
-  - The outer daemon socket is still NOT shared (Tier 3 isolation), and the
-    outer image cache is still NOT mounted (nested daemon pulls into its own
-    host-backed data dir) — unchanged by this move.
 - macOS exec/logs via VM adapters — container run + stdout streaming works
   (smolvm/krun). `exec_runtime: None` on both means exec-into-running is
   unsupported. No historical log retrieval.
+
 - Promote develop -> staging (CI on `develop` is now green as of `f8f67c51`, so this
   is unblocked; not yet run)
 
@@ -385,53 +352,61 @@
 ### Partially done
 
 - **Container-in-container** (DinD):
-    - UX — turnkey `--dind` flag, auto-provisioned inner daemon, wrapper entrypoint,
-      host-backed data/run dirs and `/sys/fs/cgroup` all shipped in `4d6c4504`
-    - Remaining: Linux e2e verification on a cgroup-v2 host (`cli_dind.rs` is
-      `#[ignore]`), daemon-side ownership of provisioning, and the Tier 3 items
-      (persistent nested dir, rate limiting, audit trail) tracked in
-      `.ctx/godmode/plans/2026-10-22-dind-tier3-techdebt.md`
-    - Deliberately not implemented: outer socket forwarding and a shared image cache
-      (both would break isolation / require overlay-on-overlay)
+  - UX — turnkey `--dind` flag, auto-provisioned inner daemon, wrapper entrypoint,
+    host-backed data/run dirs and `/sys/fs/cgroup` all shipped in `4d6c4504`
+  - Remaining: Linux e2e verification on a cgroup-v2 host (`cli_dind.rs` is
+    `#[ignore]`), daemon-side ownership of provisioning, and the Tier 3 items
+    (persistent nested dir, rate limiting, audit trail) tracked in
+    `.ctx/godmode/plans/2026-10-22-dind-tier3-techdebt.md`
+  - Deliberately not implemented: outer socket forwarding and a shared image cache
+    (both would break isolation / require overlay-on-overlay)
 - **Capability dropping**:
-    - Grant path implemented (`apply_full_capabilities` with curated whitelist minus SYS*MODULE/SYS_BOOT/MAC*\*)
-    - Drop path for unprivileged containers missing (no default allowlist like Docker's ~14 caps)
+  - Grant path implemented (`apply_full_capabilities` with curated whitelist minus SYS*MODULE/SYS_BOOT/MAC*\*)
+  - Drop path for unprivileged containers missing (no default allowlist like Docker's ~14 caps)
 - **User namespace remapping**:
-    - `RuntimeCapabilities.supports_user_namespaces` field exists on every adapter
-    - no `CLONE_NEWUSER`
-    - no uid_map/gid_map writing
-    - no newuidmap helper
-    - purely informational today
+  - `RuntimeCapabilities.supports_user_namespaces` field exists on every adapter
+  - no `CLONE_NEWUSER`
+  - no uid_map/gid_map writing
+  - no newuidmap helper
+  - purely informational today
 - **Windows (WSL2)** adapter:
-    - ~40% scaffolded. `Wsl2Runtime`/`Wsl2Filesystem`/`Wsl2Limiter` implement traits via `wsl.exe` delegation
-    - `winbox` crate has module stubs + conformance test
-    - Not wired into miniboxd
-    - no Named Pipe server
-    - no `minibox-wsl-helper` binary exists
+  - ~40% scaffolded. `Wsl2Runtime`/`Wsl2Filesystem`/`Wsl2Limiter` implement traits via `wsl.exe` delegation
+  - `winbox` crate has module stubs + conformance test
+  - Not wired into miniboxd
+  - no Named Pipe server
+  - no `minibox-wsl-helper` binary exists
 
 ### Not started
 
 - **Seccomp filters**:
-    - zero code
-    - no BPF profiles
-    - no syscall filtering
+  - zero code
+  - no BPF profiles
+  - no syscall filtering
 - **Rootless support**:
-    - blocked on user namespace impl
-    - no slirp4netns
-    - no fuse-overlayfs
-    - no unprivileged cgroup delegation
+  - blocked on user namespace impl
+  - no slirp4netns
+  - no fuse-overlayfs
+  - no unprivileged cgroup delegation
 - **CRI compliance**:
-    - zero protobuf/gRPC
-    - no RuntimeService/ImageService
+  - zero protobuf/gRPC
+  - no RuntimeService/ImageService
 - **Image pull size limits**:
-    - per-layer 10 GiB enforced
-    - aggregate 50 GiB budget enforced across each pull
+  - per-layer 10 GiB enforced
+  - aggregate 50 GiB budget enforced across each pull
 - **ValidatedPath newtype**:
-    - all validation is function-call based (`validate_layer_path()`)
-    - no type-level guarantee
-    - documented in SECURITY_INVARIANTS.md as a consideration
+  - all validation is function-call based (`validate_layer_path()`)
+  - no type-level guarantee
+  - documented in SECURITY_INVARIANTS.md as a consideration
 
 ## Known issues
+
+- **Commit hook chain is fragile on this machine** — a commit passes through the Claude
+  gate (`rust-commit-gate.sh`), `.githooks/pre-commit` (`cargo xtask pre-commit`, whose
+  agentlint demands a shebang on every file under `.claude/`), then the global
+  `~/.config/git/hooks/pre-commit` (obfsck scan of the staged diff, which does not read
+  `.secret-allowlist`; the file is excluded via the `SCAN_DIFF` pathspec instead).
+  `secret-scanner` still uses `grep -oP`, which BSD grep on macOS lacks.
+
 - **Self-hosted GHA runner is gone, not just offline** — the `Merge` workflow's
   self-hosted Linux-root jobs (`integration tests`, `e2e tests`, `cargo
   audit/deny/machete`, `cleanup (Linux)`, `protocol e2e (Linux)`) sit `pending`
@@ -466,30 +441,50 @@
   consumed via `mbx pull`/`mbx run`. See `ops/ci-runner/README.md` for the
   corrected build/push/run instructions, including a local-macOS-via-krun
   path to use while no Linux host exists.
+
 - **GitHub Actions is fully non-functional** — every recent run on `develop` and `main`
   fails in 3-10s with "The job was not started because your account is locked due to a
   billing issue." No workflow can validate a push until that clears (observed 2026-10-03).
+
 - **`validate_lima_paths` allowlist bypass on empty or `/` HOME** —
   `Path::new("").starts_with(anything)` is `true`, so when `HOME` is empty or `/` the
   Colima bind-mount host-path allowlist accepts *every* path. Pinned by the failing
   `validate_lima_paths_rejects_opt` test, which passes on a dev machine only because
   `$HOME` is a real directory. Same bug class as the cgroup root issue fixed in 1db50b86.
   Not yet filed as an issue.
-- **`cargo xtask pre-commit` can report success without verifying anything** —
-  `gates.rs:245` gates fmt/clippy/architecture on `if rust_staged`. CLAUDE.md also
-  overstates it as including a release build. Prefer `cargo xtask prepush`.
+
 - **Duplicate memory banks** — canonical `.ctx/memory-bank/` (`*.mbx.md`) coexists with a
   stale `.ctx/godmode/memory-bank/` (~2 weeks old). The `mistake-tracker` skill still writes
   to the legacy path, so ledger entries can land in the wrong file.
+
 - Stabilization freeze (#127) closed 2026-08-22 — 5/6 acceptance sub-issues done
   (#122 protocol, #114 state, #120 docs, #123 security, #117 support tiers, #133
   CI enforcement); #116 (handler.rs coverage) remains open and tracked separately
+
 - krun metrics inconsistency — constructs its own `NoOpMetricsRecorder`
   internally rather than accepting the shared broker
+
 - Colima path validation bypass via `..` (P1)
+
 - Bind-mount teardown absent on container cleanup (P2)
+
 - `xtask` binary not currently available (preflight reports fail)
+
 - CI coverage gaps — sandbox tests and the feature-gated CLI subprocess suite are
   not in any CI workflow
-- macOS VZ.framework — restored behind the opt-in `vz` feature, but VM boot remains
-  blocked by `VZLinuxBootLoader` failures on current macOS
+
+- macOS VZ.framework — Phase 1 (EFI/disk-image boot) is landed and verified. `VzVm`
+  now boots via `VZEFIBootLoader` + persistent `VZEFIVariableStore` with the ESP built by
+  `cargo xtask build-vm-image` (128 MiB FAT32, deterministic — fixed volume id/label and
+  DOS epoch timestamps; fatfs built without `chrono`). The ESP carries GRUB + the Alpine
+  `virt` kernel/initramfs, the kernel cmdline is baked into `/boot/grub/grub.cfg` (VZ has no
+  cmdline field), and an augmented initramfs carries the `vmw_vsock_virtio_transport`
+  module set (the Alpine virt initramfs lacks vsock, has `virtiofs`). Boot verified:
+  firmware → GRUB → kernel mounts virtiofs root with `rootfstype=virtiofs` (the appended
+  cpio segment is honored; without the share the guest fails with EINVAL). Shared with the
+  daemon via `minibox-core::vm_boot`; tags `minibox-rootfs`/`minibox-images`/
+  `minibox-containers`. Landed as 9200022e (probe/Phase 0), e9ec4b5c (signing/doctor),
+  4cd2fa47 (ESP builder + EFI switch, T2/T3), 6d8c009a (boot-mode resolution, preflight,
+  code=1 remediation, T4/T5), 538bfe90 (diagnostics). T6 (vz design docs +
+  maturity — FEATURE_MATRIX.mbx.md, CHANGELOG.md; commit 8c0f53cd) done.
+  CI-fix: gh API 401 dead-end — manual steps in `.ctx/_WORKING_DIR/pending-manual.txt`.

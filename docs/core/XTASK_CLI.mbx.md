@@ -1,5 +1,10 @@
 ---
-source_sha: f5481a9482fbb04690db6b7a52ee8eca9c5fe5e9
+title: mbx-XTASK_CLI
+doctype: XTASK_CLI
+project: mbx
+status: active
+created: 2026-07-25
+updated: 2026-11-06
 sources:
   - xtask/src/main.rs
   - xtask/schema/cli.schema.json
@@ -15,7 +20,7 @@ generated: 2026-09-16
 
 # xtask CLI Reference
 
-Last updated: 2026-10-18
+Last updated: 2026-12-11
 
 Full command surface of `cargo xtask`, rendered from `xtask/schema/cli.schema.json`
 (the machine-readable source of truth — regenerate this doc by hand alongside the
@@ -65,6 +70,7 @@ Bare `cargo xtask check` prints the target list.
 | Target | Flags | Notes |
 |---|---|---|
 | `stale-names` | — | Audit for banned old crate/binary names |
+| `removal-audit <name>` | — | Grep tracked `.rs`/`.toml`/`.md` files plus `cargo tree -i <name>` for residual references after deleting a crate/module/dependency. Markdown hits are reported but excluded from the failure count. On-demand only, not wired into `verify`. |
 | `protocol-drift` | `--update` `--warn-only` `--hook` `--sarif <path>` | Verify core contract hashes against `xtask/protocol-drift.lock`. `--update` writes new hashes instead of comparing. `--hook` reads a Claude Code PostToolUse hook JSON payload from stdin and only checks if the edited file is a tracked surface. |
 | `protocol-sites` | `[<file>]` `--expected N` `--warn-only` | Verify `HandlerDependencies` construction-site count. Default file: `crates/miniboxd/src/main.rs`. Default expected: `4`. |
 | `protocol-variants` | — | Scan for `DaemonRequest`/`DaemonResponse` variants with no handler sites |
@@ -81,8 +87,8 @@ Bare `cargo xtask docs` prints the action list.
 
 | Action | Flags | Notes |
 |---|---|---|
-| `audit` | `--full` `--strict` | Audit `docs/core/` facts against code. `--full` also rewrites the tracked `xtask/docs-audit-report.json`; `--strict` only affects Quick mode (the default when `--full` is absent). |
-| `lint` | `--sarif <path>` | Validate frontmatter + status values under the legacy `docs/superpowers/{plans,specs}/` paths. If those directories are absent, zero files are checked. |
+| `audit` | `--full` `--strict` `--stale` | Audit `docs/core/` facts against code. `--full` also rewrites the tracked `xtask/docs-audit-report.json`; `--strict` only affects Quick mode (the default when `--full` is absent). `--stale` prints the git-derived `StalenessReport` as JSON on stdout and takes precedence over `--full`/`--strict`. |
+| `lint` | `--sarif <path>` | Validate frontmatter + status values and the doc provenance contract (no `source_sha`, well-formed `regenerated_from`) for every `.md` file under `docs/` (recursive). |
 | `update-date` | — | Rewrite the Last-updated stamp in `FEATURE_MATRIX.mbx.md`. |
 | `sync-adapters` | — | Idempotently regenerate only the marked adapter-suite and capability blocks from `xtask/context.toml`. |
 
@@ -104,7 +110,7 @@ Bare `cargo xtask info` prints the target list.
 | Target | Flags | Notes |
 |---|---|---|
 | `metrics` | `--save` | Aggregate crate count, test count, source lines. `--save` persists the snapshot to disk. |
-| `context` | `--save` `--strict` `--validate-all` `--evidence-dir <path>` | Emit the evidence-ledger context snapshot v3; persistence and validation policy are explicit. |
+| `context` | `--save` `--strict` `--validate-all` `--record-capabilities` `--evidence-dir <path>` | Emit the evidence-ledger context snapshot v3; persistence and validation policy are explicit. |
 | `changes` | `[<base-ref>]` | Classify changed paths; emits GitHub Actions step outputs. Default base ref: `HEAD^`. |
 
 Deprecated aliases: `collect-metrics`, `context`, `detect-changes`.
@@ -119,6 +125,7 @@ Options:
 - `--strict` applies the required native-profile threshold. JSON is emitted before a strict validation error produces a nonzero exit.
 - `--validate-all` attempts every profile declared in `xtask/context.toml`. By itself it reports failures in JSON and exits zero.
 - `--validate-all --strict` requires current validated evidence for every profile marked `required_in_ci`; optional profile failures remain diagnostics.
+- `--record-capabilities` runs the `conformance_commit`, `conformance_build`, and `conformance_push` nextest targets with `MINIBOX_CAPABILITY_EVIDENCE_DIR` set to the current evidence key's directory, then reads the records. Non-blocking: a failing or missing record leaves the capability unvalidated, and the run's exit status is reported on stderr only.
 - `--evidence-dir <path>` imports CI profile evidence. Exact-key records can satisfy required profiles; stale records remain visible for diagnostics but contribute no executable tests.
 
 `cargo xtask docs sync-adapters` idempotently rewrites only the explicitly marked adapter-suite and capability tables in `docs/core/FEATURE_MATRIX.mbx.md` from `xtask/context.toml`.
@@ -155,7 +162,7 @@ The v3 schema rejects the removed `crate_assignments`, `file_assignments`, and `
 
 | Command | Mutates files? | Description |
 |---|---|---|
-| `verify` | No | fmt check, workspace check, targeted clippy, architecture guard, borrow fixtures, docs lint, and quick docs audit. Checkpointed. |
+| `verify` | No | fmt check, workspace check, targeted clippy, architecture guard, borrow fixtures, docs lint, quick docs audit, and derived docs staleness (`enforce_staleness`, hard-fails on any stale doc). Checkpointed. |
 | `lint` | No | fmt check, targeted clippy (`minibox`, domain, macros, CLI, core, macbox, miniboxd, winbox, ail), workspace check, and architecture guard. Checkpointed. |
 | `fix` | **Yes** | `cargo fmt --all`, re-stage, version bump, `clippy --fix --allow-dirty --allow-staged`, re-stage again. Only runs the mutating steps if Rust files are currently staged. |
 | `pre-commit` | **Yes, conditionally** | Always runs targeted clippy and the architecture guard. With staged Rust, also runs `cargo fmt --all` and re-stages tracked `.rs` changes. Conditionally runs agentlint/actionlint; always lints docs, refreshes the FEATURE_MATRIX date, and warns on tracked generated artifacts. No release build or conformance. |
@@ -267,10 +274,10 @@ and the most interesting target for System Trace — sits behind the **non-defau
 
 ### Signpost markers
 
-`crates/minibox-signpost` emits named intervals onto the Points of Interest
-track, so a trace attributes time to operations (`dispatch.run`,
-`smolvm.machine.start`) rather than to sampled stacks. Markers currently sit at
-the daemon request router and the smolvm machine lifecycle.
+`crates/minibox-signpost` emits named `os_signpost` intervals so a trace can
+attribute time to operations (`dispatch.run`, `smolvm.machine.start`) rather
+than to sampled stacks. Markers currently sit at the daemon request router and
+the smolvm machine lifecycle.
 
 Real emission is behind the `macos-signposts` cargo feature, enabled by
 default for the workspace crates that use it. It pulls in `apple-log`, which
@@ -289,8 +296,41 @@ guard should not be held across an `.await` unless it is ended explicitly —
 signpost ids are process-unique, so a correctly ended interval is safe to move
 between threads, but an abandoned guard is not.
 
-To see markers, record with `native` (which enables the `os_signpost`
-instrument), then filter the Points of Interest track on subsystem `io.minibox`.
+Record with `native`, which enables the `os_signpost` instrument, then filter
+the Points of Interest track on subsystem `io.minibox`.
+
+#### Reading markers without a trace
+
+Markers are emitted on subsystem `io.minibox`, category `performance`, at
+`process` scope, so they can be read live without a trace at all:
+
+```bash
+log stream --predicate 'subsystem == "io.minibox"' --signpost --level debug
+```
+
+Each interval appears as a matched `begin`/`end` pair carrying a `spid`, which
+confirms the marker fired and gives the interval length.
+
+#### Known limitation: xctrace may not collect daemon markers
+
+On the machine this was developed against, `xcrun xctrace record` captures
+**zero** signpost rows for a fully started `miniboxd` — under `--attach`,
+`--launch`, and `--all-processes` alike — while a concurrent probe process is
+captured in the same window. The daemon is still instrumented: its pid appears
+in the trace TOC with time samples and thread snapshots. The gap is in signpost
+collection specifically, not in whether the process is traced.
+
+The trigger has not been isolated. A probe binary that emits one marker and then
+idles is collected; the same binary with full daemon startup is not, but that
+A/B changed more than one variable, so image startup is a hypothesis rather than
+a confirmed cause. Because the markers are provably emitted (use the `log stream`
+recipe above), they stay in the code; treat the Points of Interest track as
+best-effort for daemon-side markers until this is understood. Bisecting
+`run_daemon` startup stage by stage is the experiment that would settle it.
+
+The Phase 1 modes do not depend on this. `cpu`, `mem`, `latency`, and `native`
+all capture process behaviour through sampling and system-trace instruments,
+which are unaffected.
 
 ### Relationship to the other perf tools
 

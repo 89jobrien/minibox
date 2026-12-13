@@ -14,8 +14,9 @@ cargo xtask pre-commit || exit 1
 # when Rust is staged and does not run tests at all. This enforces
 # cargo test --workspace, cargo clippy -D warnings, and cargo test --doc,
 # blocking the commit if any fail.
-if command -v nu &>/dev/null; then
-  nu "$HOME/.claude/hooks/rust-gate-pre-commit.nu" || exit 1
+RUST_GATE="$HOME/.claude/hooks/rust-gate-pre-commit.nu"
+if command -v nu &>/dev/null && [ -f "$RUST_GATE" ]; then
+  nu "$RUST_GATE" || exit 1
 fi
 
 # Delegate to global pre-commit hook (obfsck, additional checks)
