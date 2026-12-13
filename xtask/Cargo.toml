@@ -30,7 +30,7 @@ minibox-core = { workspace = true }
 minibox-testsuite = { workspace = true }
 cargo_metadata = "0.20.0"
 syn = { version = "3.0.9", features = ["full", "visit"] }
-jsonschema = { version = "0.37.0", default-features = false }
+jsonschema = { version = "0.61.2", default-features = false }
 
 [dev-dependencies]
 tempfile = "3"
