@@ -1,458 +1,424 @@
 project: minibox
 id: minibox
-updated: 20261212.003915
+updated: 20261214.124119
 items:
-  -
-    id: gh-473
-    doob_uuid: null
-    name: feat-xtask---squash-chain-branches-during-promotion
-    priority: P2
-    status: blocked
-    title: 'feat(xtask): squash chain branches during promotion'
-    description: CapabilityMatrix missing from terminal/non-terminal classification coverage
-    files: []
-    completed: null
-    extra:
-      -
-        date: 2026-11-14
-        type: blocker
-        field: null
-        value: null
-        reviewed: null
-        note: CapabilityMatrix missing from terminal/non-terminal classification coverage
-  -
-    id: gh-496
-    doob_uuid: null
-    name: feat-context---validate-readiness-claims-with-evidence
-    priority: P2
-    status: blocked
-    title: 'feat(context): validate readiness claims with evidence'
-    description: 'Scope: resolving TODO(feature-idea-28) needs per-adapter executable evidence, which xtask/src/context.rs:173-185 says requires a schema change in minibox-testsuite (conformance report capability field + test-subsystem-to-adapter mapping). Multi-crate; needs a scope decision before ACT.'
-    files: []
-    completed: null
-    extra:
-      -
-        date: 2026-11-14
-        type: blocker
-        field: null
-        value: null
-        reviewed: null
-        note: 'Scope: resolving TODO(feature-idea-28) needs per-adapter executable evidence, which xtask/src/context.rs:173-185 says requires a schema change in minibox-testsuite (conformance report capability field + test-subsystem-to-adapter mapping). Multi-crate; needs a scope decision before ACT.'
-  -
-    id: gh-507
-    doob_uuid: null
-    name: feat-oci---stabilize-push--commit--and-build
-    priority: P2
-    status: blocked
-    title: 'feat(oci): stabilize push, commit, and build'
-    description: Dockerfile.minibox-build cleanup remains unresolved; move temporary Dockerfiles under daemon-owned state before continuing OCI stabilization
-    files: []
-    completed: null
-    extra:
-      -
-        date: 2026-11-14
-        type: blocker
-        field: null
-        value: null
-        reviewed: null
-        note: Dockerfile.minibox-build cleanup remains unresolved; move temporary Dockerfiles under daemon-owned state before continuing OCI stabilization
-  -
-    id: gh-492
-    doob_uuid: null
-    name: feat-security---apply-a-default-capability-drop-policy
-    priority: P2
-    status: pending
-    title: 'feat(security): apply a default capability drop policy'
-    description: Queued work, not yet started (gh-492)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: gh-493
-    doob_uuid: null
-    name: feat-security---add-user-namespaces-and-rootless-support
-    priority: P2
-    status: pending
-    title: 'feat(security): add user namespaces and rootless support'
-    description: Queued work, not yet started (gh-493)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: gh-494
-    doob_uuid: null
-    name: feat-security---add-general-seccomp-workload-profiles
-    priority: P2
-    status: pending
-    title: 'feat(security): add general seccomp workload profiles'
-    description: Queued work, not yet started (gh-494)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: gh-495
-    doob_uuid: null
-    name: feat-security---add-end-to-end-isolation-regressions
-    priority: P2
-    status: pending
-    title: 'feat(security): add end-to-end isolation regressions'
-    description: Queued work, not yet started (gh-495)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: gh-497
-    doob_uuid: null
-    name: feat-runtime---prove-control-plane-responsiveness-under-load
-    priority: P2
-    status: pending
-    title: 'feat(runtime): prove control-plane responsiveness under load'
-    description: Queued work, not yet started (gh-497)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: gh-499
-    doob_uuid: null
-    name: feat-bench---benchmark-gke-proot-and-copy-filesystem
-    priority: P2
-    status: pending
-    title: 'feat(bench): benchmark GKE proot and copy filesystem'
-    description: Queued work, not yet started (gh-499)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: gh-501
-    doob_uuid: null
-    name: feat-context---define-support-tier-graduation-thresholds
-    priority: P2
-    status: pending
-    title: 'feat(context): define support-tier graduation thresholds'
-    description: Queued work, not yet started (gh-501)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: gh-503
-    doob_uuid: null
-    name: feat-capabilities---report-operational-platform-support
-    priority: P2
-    status: pending
-    title: 'feat(capabilities): report operational platform support'
-    description: Queued work, not yet started (gh-503)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: gh-504
-    doob_uuid: null
-    name: feat-mcp---complete-the-agent-control-surface
-    priority: P2
-    status: pending
-    title: 'feat(mcp): complete the agent control surface'
-    description: Queued work, not yet started (gh-504)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: gh-505
-    doob_uuid: null
-    name: feat-policy---unify-policy-across-control-surfaces
-    priority: P2
-    status: pending
-    title: 'feat(policy): unify policy across control surfaces'
-    description: Queued work, not yet started (gh-505)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: gh-506
-    doob_uuid: null
-    name: feat-audit---persist-structured-agent-mutation-records
-    priority: P2
-    status: pending
-    title: 'feat(audit): persist structured agent mutation records'
-    description: Queued work, not yet started (gh-506)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: gh-508
-    doob_uuid: null
-    name: feat-mac---support-exec-and-historical-logs
-    priority: P2
-    status: pending
-    title: 'feat(mac): support exec and historical logs'
-    description: Queued work, not yet started (gh-508)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: gh-509
-    doob_uuid: null
-    name: feat-xtask---generate-dispatch-from-a-typed-registry
-    priority: P2
-    status: pending
-    title: 'feat(xtask): generate dispatch from a typed registry'
-    description: Queued work, not yet started (gh-509)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: gh-511
-    doob_uuid: null
-    name: feat-fuzz---discover-targets-and-normalize-corpus-paths
-    priority: P2
-    status: pending
-    title: 'feat(fuzz): discover targets and normalize corpus paths'
-    description: Queued work, not yet started (gh-511)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: gh-513
-    doob_uuid: null
-    name: feat-events---share-colima-event-and-metrics-infrastructure
-    priority: P2
-    status: pending
-    title: 'feat(events): share Colima event and metrics infrastructure'
-    description: Queued work, not yet started (gh-513)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: gh-514
-    doob_uuid: null
-    name: feat-cni---package-plugins-and-define-operational-rollout
-    priority: P2
-    status: pending
-    title: 'feat(cni): package plugins and define operational rollout'
-    description: Queued work, not yet started (gh-514)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: gh-515
-    doob_uuid: null
-    name: feat-mbx---expose-image-list--build--and-push-commands
-    priority: P2
-    status: pending
-    title: 'feat(mbx): expose image list, build, and push commands'
-    description: Queued work, not yet started (gh-515)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: gh-517
-    doob_uuid: null
-    name: feat-checkpoint---replace-the-production-no-op-adapter
-    priority: P2
-    status: pending
-    title: 'feat(checkpoint): replace the production no-op adapter'
-    description: Queued work, not yet started (gh-517)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: gh-518
-    doob_uuid: null
-    name: fix-crux---align-handler-inputs-with-daemon-protocol
-    priority: P2
-    status: pending
-    title: 'fix(crux): align handler inputs with daemon protocol'
-    description: Queued work, not yet started (gh-518)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: iso-colima-profile
-    doob_uuid: null
-    name: feat-colima---enforce-or-reject-isolation-profiles
-    priority: P2
-    status: pending
-    title: 'feat(colima): enforce or reject isolation profiles'
-    description: Queued work, not yet started (iso-colima-profile)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: iso-gke-profile
-    doob_uuid: null
-    name: feat-gke---enforce-or-reject-isolation-profiles
-    priority: P2
-    status: pending
-    title: 'feat(gke): enforce or reject isolation profiles'
-    description: Queued work, not yet started (iso-gke-profile)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: iso-krun-profile
-    doob_uuid: null
-    name: feat-krun---enforce-or-reject-isolation-profiles
-    priority: P2
-    status: pending
-    title: 'feat(krun): enforce or reject isolation profiles'
-    description: Queued work, not yet started (iso-krun-profile)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: iso-native-standard-v1
-    doob_uuid: null
-    name: feat-security---integrate-native-standard-v1-enforcement
-    priority: P2
-    status: pending
-    title: 'feat(security): integrate native standard-v1 enforcement'
-    description: Queued work, not yet started (iso-native-standard-v1)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: iso-profile-admission
-    doob_uuid: null
-    name: feat-policy---compile-and-authorize-isolation-profiles
-    priority: P2
-    status: pending
-    title: 'feat(policy): compile and authorize isolation profiles'
-    description: Queued work, not yet started (iso-profile-admission)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: iso-profile-conformance
-    doob_uuid: null
-    name: test-security---add-isolation-profile-conformance-suite
-    priority: P2
-    status: pending
-    title: 'test(security): add isolation profile conformance suite'
-    description: Queued work, not yet started (iso-profile-conformance)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: iso-profile-docs
-    doob_uuid: null
-    name: docs-security---document-isolation-profiles-and-migration
-    priority: P2
-    status: pending
-    title: 'docs(security): document isolation profiles and migration'
-    description: Queued work, not yet started (iso-profile-docs)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: iso-profile-protocol
-    doob_uuid: null
-    name: feat-protocol---carry-isolation-profile-requests
-    priority: P2
-    status: pending
-    title: 'feat(protocol): carry isolation profile requests'
-    description: Queued work, not yet started (iso-profile-protocol)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: iso-profile-runtime-port
-    doob_uuid: null
-    name: feat-runtime---add-isolation-plan-and-evidence-port
-    priority: P2
-    status: pending
-    title: 'feat(runtime): add isolation plan and evidence port'
-    description: Queued work, not yet started (iso-profile-runtime-port)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: iso-profile-selection
-    doob_uuid: null
-    name: feat-runtime---select-adapters-by-isolation-profile-support
-    priority: P2
-    status: pending
-    title: 'feat(runtime): select adapters by isolation profile support'
-    description: Queued work, not yet started (iso-profile-selection)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: iso-smolvm-profile
-    doob_uuid: null
-    name: feat-smolvm---enforce-or-reject-isolation-profiles
-    priority: P2
-    status: pending
-    title: 'feat(smolvm): enforce or reject isolation profiles'
-    description: Queued work, not yet started (iso-smolvm-profile)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: iso-vz-profile
-    doob_uuid: null
-    name: feat-vz---enforce-or-reject-isolation-profiles
-    priority: P2
-    status: pending
-    title: 'feat(vz): enforce or reject isolation profiles'
-    description: Queued work, not yet started (iso-vz-profile)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: iso-winbox-profile
-    doob_uuid: null
-    name: feat-winbox---define-standard-v1-equivalent-or-rejection
-    priority: P2
-    status: pending
-    title: 'feat(winbox): define standard-v1 equivalent or rejection'
-    description: Queued work, not yet started (iso-winbox-profile)
-    files: []
-    completed: null
-    extra: []
-  -
-    id: taskit-flow-remote-promotion
-    doob_uuid: null
-    name: finish-taskit-flow-remote-promotion
-    priority: P1
-    status: blocked
-    title: Finish remote promotion through staging, release, and main
-    description: Local taskit flow auto checks passed 2971 tests, but remote staging, release, and main promotion remains blocked.
-    files:
-      - crates/minibox-decision/src/lib.rs
-      - crates/minibox-decision/src/systemone.rs
-    completed: null
-    extra:
-      -
-        date: '20261212.003915'
-        type: blocker
-        field: null
-        value: null
-        reviewed: null
-        note: 'Clear minibox-selfhosted-e2e contention; verify lint + fmt output; resolve cargo-deny/cargo-audit advisories; obtain CI passed; promote remote staging; use a pull request with 8 checks for main; reconcile concurrent develop work; retry taskit flow auto.'
+- id: gh-473
+  doob_uuid: 5eacf629-fd32-4a33-840b-cadf303fc339
+  name: feat-xtask---squash-chain-branches-during-promotion
+  priority: P2
+  status: blocked
+  title: 'feat(xtask): squash chain branches during promotion'
+  description: CapabilityMatrix missing from terminal/non-terminal classification coverage
+  files: []
+  extra:
+  - date: 2026-11-14
+    type: blocker
+    note: CapabilityMatrix missing from terminal/non-terminal classification coverage
+- id: gh-496
+  doob_uuid: b3e026ec-0408-45f6-8c1e-928beddc879c
+  name: feat-context---validate-readiness-claims-with-evidence
+  priority: P2
+  status: blocked
+  title: 'feat(context): validate readiness claims with evidence'
+  description: 'Scope: resolving TODO(feature-idea-28) needs per-adapter executable evidence, which xtask/src/context.rs:173-185 says requires a schema change in minibox-testsuite (conformance report capability field + test-subsystem-to-adapter mapping). Multi-crate; needs a scope decision before ACT.'
+  files: []
+  extra:
+  - date: 2026-11-14
+    type: blocker
+    note: 'Scope: resolving TODO(feature-idea-28) needs per-adapter executable evidence, which xtask/src/context.rs:173-185 says requires a schema change in minibox-testsuite (conformance report capability field + test-subsystem-to-adapter mapping). Multi-crate; needs a scope decision before ACT.'
+- id: gh-507
+  doob_uuid: 370ba37b-6ef9-466e-8008-eb24a53abe32
+  name: feat-oci---stabilize-push--commit--and-build
+  priority: P2
+  status: blocked
+  title: 'feat(oci): stabilize push, commit, and build'
+  description: Dockerfile.minibox-build cleanup remains unresolved; move temporary Dockerfiles under daemon-owned state before continuing OCI stabilization
+  files: []
+  extra:
+  - date: 2026-11-14
+    type: blocker
+    note: Dockerfile.minibox-build cleanup remains unresolved; move temporary Dockerfiles under daemon-owned state before continuing OCI stabilization
+- id: gh-492
+  doob_uuid: 15eb1e3c-afe1-4dd2-b0e4-a0980cb309fe
+  name: feat-security---apply-a-default-capability-drop-policy
+  priority: P2
+  status: pending
+  title: 'feat(security): apply a default capability drop policy'
+  description: Queued work, not yet started (gh-492)
+  files: []
+  extra: []
+- id: gh-493
+  doob_uuid: 5c99b3ac-400e-4323-8a02-c486abf9e205
+  name: feat-security---add-user-namespaces-and-rootless-support
+  priority: P2
+  status: pending
+  title: 'feat(security): add user namespaces and rootless support'
+  description: Queued work, not yet started (gh-493)
+  files: []
+  extra: []
+- id: gh-494
+  doob_uuid: db912140-b1ec-487d-8a0c-6095846c3c76
+  name: feat-security---add-general-seccomp-workload-profiles
+  priority: P2
+  status: pending
+  title: 'feat(security): add general seccomp workload profiles'
+  description: Queued work, not yet started (gh-494)
+  files: []
+  extra: []
+- id: gh-495
+  doob_uuid: b11bb59e-5dd1-4851-a9d8-76bf4c521bb6
+  name: feat-security---add-end-to-end-isolation-regressions
+  priority: P2
+  status: pending
+  title: 'feat(security): add end-to-end isolation regressions'
+  description: Queued work, not yet started (gh-495)
+  files: []
+  extra: []
+- id: gh-497
+  doob_uuid: bf961293-3619-4e12-8510-3983eea5e023
+  name: feat-runtime---prove-control-plane-responsiveness-under-load
+  priority: P2
+  status: pending
+  title: 'feat(runtime): prove control-plane responsiveness under load'
+  description: Queued work, not yet started (gh-497)
+  files: []
+  extra: []
+- id: gh-499
+  doob_uuid: 6b7244f2-f0fd-4120-b6b0-c876572cf0de
+  name: feat-bench---benchmark-gke-proot-and-copy-filesystem
+  priority: P2
+  status: pending
+  title: 'feat(bench): benchmark GKE proot and copy filesystem'
+  description: Queued work, not yet started (gh-499)
+  files: []
+  extra: []
+- id: gh-501
+  doob_uuid: 11e280b2-801a-473b-94ba-c99a0a8b9adf
+  name: feat-context---define-support-tier-graduation-thresholds
+  priority: P2
+  status: pending
+  title: 'feat(context): define support-tier graduation thresholds'
+  description: Queued work, not yet started (gh-501)
+  files: []
+  extra: []
+- id: gh-503
+  doob_uuid: 1028a2b4-e205-43ab-aed3-04928b88cd83
+  name: feat-capabilities---report-operational-platform-support
+  priority: P2
+  status: pending
+  title: 'feat(capabilities): report operational platform support'
+  description: Queued work, not yet started (gh-503)
+  files: []
+  extra: []
+- id: gh-504
+  doob_uuid: 13b102ca-3e53-488d-bf66-66236db8f188
+  name: feat-mcp---complete-the-agent-control-surface
+  priority: P2
+  status: pending
+  title: 'feat(mcp): complete the agent control surface'
+  description: Queued work, not yet started (gh-504)
+  files: []
+  extra: []
+- id: gh-505
+  doob_uuid: e0f19a9b-d8e2-4ed7-ace8-f10344e7c460
+  name: feat-policy---unify-policy-across-control-surfaces
+  priority: P2
+  status: pending
+  title: 'feat(policy): unify policy across control surfaces'
+  description: Queued work, not yet started (gh-505)
+  files: []
+  extra: []
+- id: gh-506
+  doob_uuid: ce75a658-18ab-48f4-a890-c9bbd630f3aa
+  name: feat-audit---persist-structured-agent-mutation-records
+  priority: P2
+  status: pending
+  title: 'feat(audit): persist structured agent mutation records'
+  description: Queued work, not yet started (gh-506)
+  files: []
+  extra: []
+- id: gh-508
+  doob_uuid: 40190d65-fbda-4ee4-beb6-618b302177b9
+  name: feat-mac---support-exec-and-historical-logs
+  priority: P2
+  status: pending
+  title: 'feat(mac): support exec and historical logs'
+  description: Queued work, not yet started (gh-508)
+  files: []
+  extra: []
+- id: gh-509
+  doob_uuid: 12c0a6b7-01f4-4b35-947a-1223bcb91dee
+  name: feat-xtask---generate-dispatch-from-a-typed-registry
+  priority: P2
+  status: pending
+  title: 'feat(xtask): generate dispatch from a typed registry'
+  description: Queued work, not yet started (gh-509)
+  files: []
+  extra: []
+- id: gh-511
+  doob_uuid: 3e5b729a-1211-412c-a1d3-6f1c5a48cd6d
+  name: feat-fuzz---discover-targets-and-normalize-corpus-paths
+  priority: P2
+  status: pending
+  title: 'feat(fuzz): discover targets and normalize corpus paths'
+  description: Queued work, not yet started (gh-511)
+  files: []
+  extra: []
+- id: gh-513
+  doob_uuid: 584b7fc1-f559-47dd-8d86-ce881208b7ef
+  name: feat-events---share-colima-event-and-metrics-infrastructure
+  priority: P2
+  status: pending
+  title: 'feat(events): share Colima event and metrics infrastructure'
+  description: Queued work, not yet started (gh-513)
+  files: []
+  extra: []
+- id: gh-514
+  doob_uuid: cc7d03f3-033b-4dc8-bbfa-ea1419c8c7cd
+  name: feat-cni---package-plugins-and-define-operational-rollout
+  priority: P2
+  status: pending
+  title: 'feat(cni): package plugins and define operational rollout'
+  description: Queued work, not yet started (gh-514)
+  files: []
+  extra: []
+- id: gh-515
+  doob_uuid: b71f062d-ac21-4deb-8942-b7a4a632d8de
+  name: feat-mbx---expose-image-list--build--and-push-commands
+  priority: P2
+  status: pending
+  title: 'feat(mbx): expose image list, build, and push commands'
+  description: Queued work, not yet started (gh-515)
+  files: []
+  extra: []
+- id: gh-517
+  doob_uuid: 65e96934-cabe-4f45-9bc5-43fda4e47c3a
+  name: feat-checkpoint---replace-the-production-no-op-adapter
+  priority: P2
+  status: pending
+  title: 'feat(checkpoint): replace the production no-op adapter'
+  description: Queued work, not yet started (gh-517)
+  files: []
+  extra: []
+- id: gh-518
+  doob_uuid: 0315bed9-128b-48d1-9500-552aa4db6541
+  name: fix-crux---align-handler-inputs-with-daemon-protocol
+  priority: P2
+  status: pending
+  title: 'fix(crux): align handler inputs with daemon protocol'
+  description: Queued work, not yet started (gh-518)
+  files: []
+  extra: []
+- id: iso-colima-profile
+  doob_uuid: f5b0cc0c-8420-4ff6-ad8b-e50e86032674
+  name: feat-colima---enforce-or-reject-isolation-profiles
+  priority: P2
+  status: pending
+  title: 'feat(colima): enforce or reject isolation profiles'
+  description: Queued work, not yet started (iso-colima-profile)
+  files: []
+  extra: []
+- id: iso-gke-profile
+  doob_uuid: e35ffeba-91de-4247-9a4d-09d548b87d33
+  name: feat-gke---enforce-or-reject-isolation-profiles
+  priority: P2
+  status: pending
+  title: 'feat(gke): enforce or reject isolation profiles'
+  description: Queued work, not yet started (iso-gke-profile)
+  files: []
+  extra: []
+- id: iso-krun-profile
+  doob_uuid: 07e82b17-850c-474a-ac12-2366a5c086fd
+  name: feat-krun---enforce-or-reject-isolation-profiles
+  priority: P2
+  status: pending
+  title: 'feat(krun): enforce or reject isolation profiles'
+  description: Queued work, not yet started (iso-krun-profile)
+  files: []
+  extra: []
+- id: iso-native-standard-v1
+  doob_uuid: 4ce8f206-0dd8-4453-b01b-1794153f45ae
+  name: feat-security---integrate-native-standard-v1-enforcement
+  priority: P2
+  status: pending
+  title: 'feat(security): integrate native standard-v1 enforcement'
+  description: Queued work, not yet started (iso-native-standard-v1)
+  files: []
+  extra: []
+- id: iso-profile-admission
+  doob_uuid: 971050d3-103f-4106-a750-fa1873f1bdc2
+  name: feat-policy---compile-and-authorize-isolation-profiles
+  priority: P2
+  status: pending
+  title: 'feat(policy): compile and authorize isolation profiles'
+  description: Queued work, not yet started (iso-profile-admission)
+  files: []
+  extra: []
+- id: iso-profile-conformance
+  doob_uuid: f006fdee-9185-41d6-b5a7-afc5103aa4e9
+  name: test-security---add-isolation-profile-conformance-suite
+  priority: P2
+  status: pending
+  title: 'test(security): add isolation profile conformance suite'
+  description: Queued work, not yet started (iso-profile-conformance)
+  files: []
+  extra: []
+- id: iso-profile-docs
+  doob_uuid: 272d656b-99f8-49a4-9c8e-e9eb757217e7
+  name: docs-security---document-isolation-profiles-and-migration
+  priority: P2
+  status: pending
+  title: 'docs(security): document isolation profiles and migration'
+  description: Queued work, not yet started (iso-profile-docs)
+  files: []
+  extra: []
+- id: iso-profile-protocol
+  doob_uuid: 9739659d-c7b1-47d3-8514-baa57d86d5dc
+  name: feat-protocol---carry-isolation-profile-requests
+  priority: P2
+  status: pending
+  title: 'feat(protocol): carry isolation profile requests'
+  description: Queued work, not yet started (iso-profile-protocol)
+  files: []
+  extra: []
+- id: iso-profile-runtime-port
+  doob_uuid: 9fb6e514-f29b-4e65-9309-ce8faed91f48
+  name: feat-runtime---add-isolation-plan-and-evidence-port
+  priority: P2
+  status: pending
+  title: 'feat(runtime): add isolation plan and evidence port'
+  description: Queued work, not yet started (iso-profile-runtime-port)
+  files: []
+  extra: []
+- id: iso-profile-selection
+  doob_uuid: d0116e66-688d-4868-9cd9-0de6405d75f0
+  name: feat-runtime---select-adapters-by-isolation-profile-support
+  priority: P2
+  status: pending
+  title: 'feat(runtime): select adapters by isolation profile support'
+  description: Queued work, not yet started (iso-profile-selection)
+  files: []
+  extra: []
+- id: iso-smolvm-profile
+  doob_uuid: 319b49d0-a296-4b78-b886-230e061a4f20
+  name: feat-smolvm---enforce-or-reject-isolation-profiles
+  priority: P2
+  status: pending
+  title: 'feat(smolvm): enforce or reject isolation profiles'
+  description: Queued work, not yet started (iso-smolvm-profile)
+  files: []
+  extra: []
+- id: iso-vz-profile
+  doob_uuid: 8ac0ed81-cc74-4700-bdba-a65926a2464a
+  name: feat-vz---enforce-or-reject-isolation-profiles
+  priority: P2
+  status: pending
+  title: 'feat(vz): enforce or reject isolation profiles'
+  description: Queued work, not yet started (iso-vz-profile)
+  files: []
+  extra: []
+- id: iso-winbox-profile
+  doob_uuid: 29a7df90-9738-4a29-8e31-6625b4c10ef7
+  name: feat-winbox---define-standard-v1-equivalent-or-rejection
+  priority: P2
+  status: pending
+  title: 'feat(winbox): define standard-v1 equivalent or rejection'
+  description: Queued work, not yet started (iso-winbox-profile)
+  files: []
+  extra: []
+- id: dependabot-vuln-triage
+  name: triage-remaining-dependabot-vulnerabilities
+  priority: P0
+  status: open
+  title: Triage remaining Dependabot vulnerabilities on main
+  description: 19 open alerts on main (7 critical, 5 high, 6 moderate, 1 low) after promotion; Go bumps in PRs #603-#605, Rust advisories (rmcp, lru) make cargo-audit fail. Automated security fixes are enabled and proposing PRs.
+  files: []
+  extra:
+  - date: '20261214.124119'
+    type: note
+    note: Banner count dropped 27 -> 19 after promotion to main (3bd75db4); cargo-audit check still fails on PRs until rmcp/lru bumps land.
+- id: restore-selfhosted-runner
+  name: restore-selfhosted-minibox-runner
+  priority: P1
+  status: blocked
+  title: Restore self-hosted minibox runner and re-enable e2e jobs
+  description: No self-hosted runners registered (decommissioned); test-e2e, test-integration, and test-protocol-e2e-linux are gated off via vars.ENABLE_SELFHOSTED_E2E in merge.yml (commit 3de817cf).
+  files:
+  - .github/workflows/merge.yml
+  extra:
+  - date: '20261214.124119'
+    type: blocker
+    note: Set vars.ENABLE_SELFHOSTED_E2E=true on the repo once a minibox runner is registered again.
+- id: register-signing-key-required-signatures
+  name: register-signing-key-and-require-signatures
+  priority: P2
+  status: open
+  title: Register SSH signing key on GitHub and re-add required_signatures
+  description: 'main-protection required_signatures was added then reverted: 1Password-signed commits verify locally (U) but GitHub cannot verify them (49 violations on promotion push) because the key is not registered on the account.'
+  files: []
+  extra: []
+- id: investigate-promote-job-skip
+  name: investigate-merge-promote-job-skip
+  priority: P2
+  status: open
+  title: Investigate Merge workflow promote-* jobs skipping
+  description: promote-staging job skipped with no steps on runs 49104331608 and 49105711333 despite ci-ok success and github.ref == refs/heads/develop; promotions #611/#612 were replicated manually with identical PR titles, labels, and auto-merge.
+  files:
+  - .github/workflows/merge.yml
+  extra: []
+- id: release-branch-auto-delete
+  name: decide-release-branch-auto-delete
+  priority: P2
+  status: open
+  title: Decide release-branch handling under deleteBranchOnMerge
+  description: GitHub deleted the release branch after PR #614 merged (delete_branch_on_merge=true); recreated at main tip 3bd75db4. Decide whether to disable auto-delete or recreate release each promotion cycle.
+  files: []
+  extra: []
 log:
-  -
-    date: '20261212.003915'
-    session: 1
-    summary: Added minibox-decision clippy fixes; local taskit flow checks passed; remote promotion remains blocked.
-    commits:
-      -
-        sha: 7057f420
-        branch: develop
-      -
-        sha: cd784b97
-        branch: develop
-      -
-        sha: 607b59fa
-        branch: develop
-      -
-        sha: e93f826f
-        branch: develop
-      -
-        sha: f9370e72
-        branch: develop
-      -
-        sha: 6a9be8ec
-        branch: release
-  -
-    date: '20261114.043721'
-    summary: done=114 running=0 pending=32 blocked=3
-    commits: []
+- date: '20261214.124119'
+  session: 2
+  summary: 'Completed remote promotion to main (PRs #611/#612/#613/#614) and enabled sha_pinning_required; aligned labels, milestones, git-cliff, and issue templates; fixed five pre-existing CI gate failures on develop.'
+  commits:
+  - sha: 8162e3d5
+    branch: develop
+  - sha: 3598d2d3
+    branch: develop
+  - sha: f95303f2
+    branch: develop
+  - sha: 3c2046a5
+    branch: develop
+  - sha: dba7b611
+    branch: develop
+  - sha: fbed757d
+    branch: develop
+  - sha: d53dc45a
+    branch: develop
+  - sha: 45151623
+    branch: develop
+  - sha: f21b403d
+    branch: develop
+  - sha: 3de817cf
+    branch: develop
+  - sha: 9485000b
+    branch: develop
+  - sha: 3bd75db4
+    branch: main
+- date: '20261212.003915'
+  session: 1
+  summary: Added minibox-decision clippy fixes; local taskit flow checks passed; remote promotion remains blocked.
+  commits:
+  - sha: 7057f420
+    branch: develop
+  - sha: cd784b97
+    branch: develop
+  - sha: 607b59fa
+    branch: develop
+  - sha: e93f826f
+    branch: develop
+  - sha: f9370e72
+    branch: develop
+  - sha: 6a9be8ec
+    branch: release
+- date: '20261114.043721'
+  summary: done=114 running=0 pending=32 blocked=3
+  commits: []
