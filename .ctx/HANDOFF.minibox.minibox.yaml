@@ -1,6 +1,6 @@
 project: minibox
 id: minibox
-updated: 20261214.124119
+updated: 20261216.220753
 items:
 - id: gh-473
   doob_uuid: 5eacf629-fd32-4a33-840b-cadf303fc339
@@ -375,6 +375,10 @@ items:
   files: []
   extra: []
 log:
+- date: '20261216.220753'
+  session: 3
+  summary: 'Ran doob handoff sync linking 36 HANDOFF items; captured pending items as doob todos; closed duplicate GitHub issues #608-610 in favor of originals #507/#496/#473 and remapped doob gh-sync state to the originals.'
+  commits: []
 - date: '20261214.124119'
   session: 2
   summary: 'Completed remote promotion to main (PRs #611/#612/#613/#614) and enabled sha_pinning_required; aligned labels, milestones, git-cliff, and issue templates; fixed five pre-existing CI gate failures on develop.'
