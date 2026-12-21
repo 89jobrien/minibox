@@ -4,7 +4,7 @@ doctype: SUPPORT_TIERS
 project: mbx
 status: active
 created: 2026-06-13
-updated: 2026-12-01
+updated: 2026-12-21
 sources:
   - crates/minibox-core
   - crates/minibox-domain
@@ -25,7 +25,7 @@ generated: 2026-09-16
 
 Formal support-tier definitions for minibox crates and adapters.
 
-Last updated: 2026-12-12
+Last updated: 2026-12-21
 
 > Verified 2026-12-12 against `fbed757d`/`d53dc45a`: support tiers are unchanged — the
 > `execve` error-path refactor and the vsock listener doc fix do not affect platform support.

@@ -4,7 +4,7 @@ doctype: ROADMAP
 project: mbx
 status: active
 created: 2026-06-13
-updated: 2026-12-01
+updated: 2026-12-21
 sources:
   - crates/minibox/src/daemon/handler
   - crates/minibox/src/adapters/network/bridge.rs
@@ -24,7 +24,7 @@ generated: 2026-09-16
 
 # Minibox Roadmap
 
-Last updated: 2026-12-11
+Last updated: 2026-12-21
 
 ## Engineering Priorities
 

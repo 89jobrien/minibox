@@ -4,7 +4,7 @@ doctype: FEATURE_MATRIX
 project: mbx
 status: active
 created: 2026-04-19
-updated: 2026-12-01
+updated: 2026-12-21
 sources:
   - crates/minibox/src/daemon/handler
   - crates/minibox/src/adapters/limiter.rs
@@ -42,7 +42,7 @@ generated: 2026-09-16
 
 Per-platform capability breakdown for minibox adapters.
 
-Last updated: 2026-12-11
+Last updated: 2026-12-21
 
 ---
 

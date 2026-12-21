@@ -4,7 +4,7 @@ doctype: CODE_STYLE
 project: mbx
 status: active
 created: 2026-06-13
-updated: 2026-12-01
+updated: 2026-12-21
 sources:
   - crates/minibox-domain
   - crates/minibox-core
