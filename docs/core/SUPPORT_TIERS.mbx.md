@@ -29,6 +29,9 @@ Last updated: 2026-12-22
 
 > Verified 2026-12-12 against `fbed757d`/`d53dc45a`: support tiers are unchanged — the
 > `execve` error-path refactor and the vsock listener doc fix do not affect platform support.
+>
+> Re-verified 2026-12-22 against `a1ebf424`: no support-tier change; nested user-namespace UID
+> allocation is now derived from the enclosing namespace rather than assumed.
 
 See also: `docs/core/STABILITY_CHECKLIST.mbx.md` (mandatory gate list), `docs/core/FEATURE_MATRIX.mbx.md`
 (per-adapter capability breakdown), `docs/core/CRATE_TIERS.mbx.md` (architectural layer

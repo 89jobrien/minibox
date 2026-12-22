@@ -26,6 +26,9 @@ generated: 2026-09-16
 
 Last updated: 2026-12-22
 
+> Re-verified 2026-12-22 against `a1ebf424`: issues #520, #522, #523, #525, and #529 were
+> closed; no roadmap priority changed.
+
 ## Engineering Priorities
 
 ### P0 -- Stability Gates

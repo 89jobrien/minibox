@@ -45,6 +45,13 @@
 //! | [`error`] | Top-level [`MiniboxError`] type and cross-platform error types. |
 //! | [`vm_boot`] | Guest VM boot contract (kernel command line, virtiofs tags, ESP layout) shared by the macOS `vz` adapter and `cargo xtask build-vm-image`. |
 //! | [`uid_range`] | UID/GID range allocation derived from the current user namespace's `/proc/self/uid_map`. |
+//! | [`client`] | Daemon socket client: [`client::DaemonClient`], [`client::DaemonResponseStream`], [`client::DaemonWriter`]. |
+//! | [`events`] | Event-broker adapter and compatibility exports. |
+//! | [`path`] | Path validation primitives that prevent traversal outside trusted roots; re-exports `InternalPath`. |
+//! | [`progress`] | Async-runtime adapters for domain progress sinks. |
+//! | [`trace`] | Trace storage port and the file-backed trace adapter. |
+//! | [`tracing_init`] | Global tracing subscriber initialization. |
+//! | [`typestate`] | Compile-time container lifecycle typestate. |
 //!
 //! ## Feature flags
 //!

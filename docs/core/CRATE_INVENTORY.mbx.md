@@ -31,9 +31,8 @@ generated: 2026-09-16
 
 # Crate Inventory
 
-> Verified 2026-12-12 against `fbed757d`/`d53dc45a` and the `minibox-decision` equality derive:
-> the crate set is unchanged — no crates added or removed, and the inventory below still matches
-> the workspace.
+> Verified 2026-12-22 against `a1ebf424`: the crate set is unchanged; `minibox-core` gained the
+> `uid_range` module (UID/GID range allocation for user namespaces).
 
 ## Summary
 
@@ -92,7 +91,7 @@ RegistryClient, layer
 extraction, GC, leases, Dockerfile parser), `client/` (DaemonClient,
 DaemonResponseStream), `events.rs` (event-broker adapter and compatibility exports),
 `adapters/` (HostnameRegistryRouter, mocks,
-test_fixtures, conformance).
+test_fixtures, conformance), `uid_range.rs` (UID/GID range allocation for user namespaces).
 
 **External deps:** serde, tokio, reqwest, anyhow, thiserror, tracing, sha2,
 tar, flate2, slashcrux (Priority/Urgency/ExecutionContext for RunPipeline/Run).
