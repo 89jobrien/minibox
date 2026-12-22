@@ -384,7 +384,9 @@ relying on this invariant in production.
 
 **Decision:** Native containers create a user namespace and default to an exclusive, contiguous 65,536-ID host UID/GID range. Reusing a host range weakens tenant isolation because an escaped process can address files from another container with the same mapped IDs, so it requires the explicit `mbx run --shared-uid-range` opt-in. The shared pool is kept disjoint from the exclusive allocator.
 
-**Code path:** `UidRangeMode` in `crates/minibox-domain/src/runtime.rs`; range allocation in `crates/minibox/src/adapters/runtime.rs`; `CLONE_NEWUSER` and parent-side `uid_map`/`gid_map` setup in `crates/minibox/src/container/{namespace,process}.rs`.
+The allocator derives its pool from `/proc/self/uid_map` rather than assuming fixed ids: a range is taken only from ids the current user namespace can address. This keeps minibox working when nested inside another user-namespace runtime, where an unrepresentable range makes ordinary file creation fail with `EOVERFLOW` (issue #526). When the namespace can represent the historical shared (100000) and exclusive (165536) starts they are kept unchanged; otherwise the pool is confined to the largest mapped segment, and the shared range falls back to an exclusive allocation when no room remains for both.
+
+**Code path:** `UidRangeMode` in `crates/minibox-domain/src/runtime.rs`; pool derivation in `crates/minibox-core/src/uid_range.rs`; adapter wiring in `crates/minibox/src/adapters/runtime.rs`; `CLONE_NEWUSER` and parent-side `uid_map`/`gid_map` setup in `crates/minibox/src/container/{namespace,process}.rs`.
 
 ---
 

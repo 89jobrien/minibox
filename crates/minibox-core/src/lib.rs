@@ -44,6 +44,7 @@
 //! | [`doctor`] | Runtime health check engine behind `mbx doctor` — host, virtualization, adapter binaries, CNI plugins, daemon reachability, optional toolchain probes. |
 //! | [`error`] | Top-level [`MiniboxError`] type and cross-platform error types. |
 //! | [`vm_boot`] | Guest VM boot contract (kernel command line, virtiofs tags, ESP layout) shared by the macOS `vz` adapter and `cargo xtask build-vm-image`. |
+//! | [`uid_range`] | UID/GID range allocation derived from the current user namespace's `/proc/self/uid_map`. |
 //!
 //! ## Feature flags
 //!
@@ -64,6 +65,7 @@ pub mod progress;
 pub mod protocol;
 pub mod trace;
 pub mod tracing_init;
+pub mod uid_range;
 pub mod vm_boot;
 
 pub mod client;
