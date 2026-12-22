@@ -11,6 +11,7 @@ use std::sync::Arc;
 use tracing::{error, info, warn};
 use uuid::Uuid;
 
+use crate::daemon::network_lifecycle::NetworkLifecycle;
 use crate::daemon::state::{ContainerState, DaemonState, RunCreationParams};
 
 use super::HandlerDependencies;
@@ -139,16 +140,16 @@ async fn run_inner_capture(
 
     let pid = spawn_result.pid;
     let runtime_id = spawn_result.runtime_id;
-    let output_reader = spawn_result.output_reader.ok_or_else(|| {
-        anyhow::anyhow!("capture_output=true but runtime returned no output_reader")
-    })?;
+    let Some(output_reader) = spawn_result.output_reader else {
+        cleanup_failed_spawn(&prepared.id, pid, runtime_id.as_deref(), &state, &deps).await;
+        anyhow::bail!("capture_output=true but runtime returned no output_reader");
+    };
 
     // ── Network attach ─────────────────────────────────────────────────
-    prepared
-        .net
-        .attach(&prepared.id, pid)
-        .await
-        .context("network attach")?;
+    if let Err(error) = prepared.net.attach(&prepared.id, pid).await {
+        cleanup_failed_spawn(&prepared.id, pid, runtime_id.as_deref(), &state, &deps).await;
+        return Err(error).context("network attach");
+    }
 
     // Write PID file and update state.
     let pid_file = deps
@@ -257,6 +258,7 @@ async fn run_inner(
     drop(_spawn_permit);
 
     let pid = spawn_result.pid;
+    let runtime_id = spawn_result.runtime_id.clone();
     info!(container_id = %id, pid = pid, "container: process started");
 
     deps.events.event_sink.emit(ContainerEvent::Created {
@@ -279,11 +281,10 @@ async fn run_inner(
         .metrics
         .set_gauge("minibox_active_containers", active, &[]);
 
-    prepared
-        .net
-        .attach(&id, pid)
-        .await
-        .with_context(|| format!("net.attach failed for container {id}"))?;
+    if let Err(error) = prepared.net.attach(&id, pid).await {
+        cleanup_failed_spawn(&id, pid, runtime_id.as_deref(), &state, &deps).await;
+        return Err(error).with_context(|| format!("net.attach failed for container {id}"));
+    }
 
     let pid_file = deps.lifecycle.run_containers_base.join(&id).join("pid");
     if let Err(e) = std::fs::write(&pid_file, pid.to_string()) {
@@ -295,7 +296,6 @@ async fn run_inner(
     }
 
     state.set_container_pid(&id, pid).await;
-    let runtime_id = spawn_result.runtime_id.clone();
     state
         .set_container_runtime_id(&id, runtime_id.clone())
         .await;
@@ -321,6 +321,32 @@ async fn run_inner(
     });
 
     Ok(id)
+}
+
+/// Best-effort teardown for a container whose process spawned but whose run
+/// setup failed afterwards (missing output pipe, network attach failure).
+///
+/// Records the PID so the stop path can signal it, releases the network
+/// namespace, stops the process, and reaps it. Every failure is logged and
+/// never propagated: the caller is already returning the original error.
+#[cfg(unix)]
+async fn cleanup_failed_spawn(
+    id: &str,
+    pid: u32,
+    runtime_id: Option<&str>,
+    state: &Arc<DaemonState>,
+    deps: &HandlerDependencies,
+) {
+    state.set_container_pid(id, pid).await;
+    NetworkLifecycle::new(deps.lifecycle.network_provider.clone())
+        .cleanup(id)
+        .await;
+    if let Err(error) = super::stop::stop_inner(id, state).await {
+        warn!(container_id = %id, error = %error, "run: stop failed after setup error");
+    }
+    if let Err(error) = deps.lifecycle.runtime.wait_for_exit(runtime_id, pid).await {
+        warn!(container_id = %id, error = %error, "run: reap failed after setup error");
+    }
 }
 
 /// Re-run a container from its stored `RunCreationParams`.

@@ -4,7 +4,7 @@ doctype: GOTCHAS
 project: mbx
 status: active
 created: 2026-06-13
-updated: 2026-12-21
+updated: 2026-12-22
 sources:
   - crates/minibox/src/lib.rs
   - crates/minibox-macros
@@ -21,7 +21,7 @@ generated: 2026-09-16
 
 # Gotchas and Non-Obvious Patterns
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 > Verified 2026-12-12 against `dba7b611`/`fbed757d`: `nix::execve` returns
 > `Result<Infallible, _>`, so any code after `?` on it is statically unreachable and trips

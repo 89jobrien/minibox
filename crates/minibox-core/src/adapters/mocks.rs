@@ -536,6 +536,17 @@ impl MockRuntime {
         self
     }
 
+    /// Configure the PID handed out by the next `spawn_process` call.
+    ///
+    /// Tests that exercise the stop path with a spawned-but-not-yet-running
+    /// container should pass a PID far above the OS limit so signal delivery
+    /// returns `ESRCH` instead of touching a real process.
+    #[must_use]
+    pub fn with_next_pid(self, pid: u32) -> Self {
+        self.state.lock().expect("mock: poisoned lock").next_pid = pid;
+        self
+    }
+
     /// Configure all subsequent `spawn_process` calls to return an error.
     #[must_use]
     pub fn with_spawn_failure(self) -> Self {
@@ -658,6 +669,8 @@ pub struct MockNetwork {
 struct MockNetworkState {
     /// Whether `setup` should succeed.
     setup_should_succeed: bool,
+    /// Whether `attach` should succeed.
+    attach_should_succeed: bool,
     /// Whether `cleanup` should succeed.
     cleanup_should_succeed: bool,
     /// Running count of `setup` invocations.
@@ -673,6 +686,7 @@ impl MockNetwork {
         Self {
             state: Arc::new(Mutex::new(MockNetworkState {
                 setup_should_succeed: true,
+                attach_should_succeed: true,
                 cleanup_should_succeed: true,
                 setup_count: 0,
                 cleanup_count: 0,
@@ -687,6 +701,16 @@ impl MockNetwork {
             .lock()
             .expect("mock: poisoned lock")
             .setup_should_succeed = false;
+        self
+    }
+
+    /// Configure `attach` to return an error.
+    #[must_use]
+    pub fn with_attach_failure(self) -> Self {
+        self.state
+            .lock()
+            .expect("mock: poisoned lock")
+            .attach_should_succeed = false;
         self
     }
 
@@ -733,8 +757,18 @@ impl NetworkProvider for MockNetwork {
         Ok("/mock/netns".to_string())
     }
 
-    /// Simulate attaching a container to its network namespace — always succeeds.
+    /// Simulate attaching a container to its network namespace.
+    ///
+    /// Returns an error if configured via [`MockNetwork::with_attach_failure`].
     async fn attach(&self, _container_id: &str, _pid: u32) -> Result<()> {
+        if !self
+            .state
+            .lock()
+            .expect("mock: poisoned lock")
+            .attach_should_succeed
+        {
+            anyhow::bail!("mock network attach failure");
+        }
         Ok(())
     }
 

@@ -4,7 +4,7 @@ doctype: SECURITY_INVARIANTS
 project: mbx
 status: active
 created: 2026-05-02
-updated: 2026-12-21
+updated: 2026-12-22
 sources:
   - crates/minibox-core/src/image/layer.rs
   - crates/minibox/src/container/process.rs
@@ -28,7 +28,7 @@ security-critical invariant has been broken.
 
 Reference commits: `8ea4f73` (tar extraction safety), `2fc7036` (symlink rewrite + setuid strip).
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 > Verified 2026-12-12 against `dba7b611`/`fbed757d`: the `execve` error path now matches
 > exhaustively on `Result<Infallible, _>` instead of `unreachable!()` after `?`. Success/failure

@@ -4,7 +4,7 @@ doctype: ABOUT
 project: mbx
 status: active
 created: 2026-03-15
-updated: 2026-12-21
+updated: 2026-12-22
 sources:
   - Cargo.toml
   - crates/minibox-domain
