@@ -42,6 +42,9 @@ Last updated: 2026-12-22
 >
 > Re-verified 2026-12-22 against `a1ebf424`: no crate moves tiers; the uid-range allocator
 > extraction is a module-level move within `minibox-core`.
+>
+> Re-checked 2026-12-22 for #590: no crate moves tiers; `atomic_file` is a module
+> within `minibox-core`.
 
 See also: `docs/core/SUPPORT_TIERS.mbx.md` (support commitment level — Tier 1 Production /
 Tier 2 Experimental / Tier 3 Stub — SLA, CI coverage, breaking-change policy).

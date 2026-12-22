@@ -38,6 +38,9 @@ generated: 2026-09-16
 > Re-verified 2026-12-22 against `a1ebf424`: UID/GID range allocation was extracted to the pure
 > `minibox-core::uid_range` module and the Linux runtime adapter now derives its pool from
 > `/proc/self/uid_map` (#526); no crate, dependency-ring, or protocol change.
+>
+> Re-checked 2026-12-22 for #590: the new `minibox-core::atomic_file` module owns
+> crash-durable writes; dependency rings unchanged.
 
 > Generated 2026-04-27 from automated codebase analysis.
 > Updated 2026-05-05: crate count, version, dep graph, default adapter, protocol counts.

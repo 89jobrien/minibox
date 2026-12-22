@@ -36,6 +36,9 @@ generated: 2026-09-16
 > Re-verified 2026-12-22 against `a1ebf424`: recent work (commit-path volume masking,
 > post-spawn run cleanup, UID-range derivation from the enclosing user namespace) is
 > internal; the overview and platform table are unchanged.
+>
+> Re-checked 2026-12-22 for #590: state, trace, and lease writes now use the durable
+> `minibox-core::atomic_file` helper; no user-facing change.
 
 A container runtime written in Rust. Daemon/CLI split, OCI image pulling, Linux namespace
 isolation, cgroups v2 resource limits, and overlay filesystem support. Hexagonal architecture

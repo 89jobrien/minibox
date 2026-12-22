@@ -465,24 +465,7 @@ fn validate_profile_id(profile_id: &str) -> Result<()> {
 }
 
 pub(in crate::context) fn atomic_write(path: &Path, bytes: &[u8]) -> Result<()> {
-    let parent = path
-        .parent()
-        .with_context(|| format!("output path has no parent: {}", path.display()))?;
-    let mut temporary = tempfile::NamedTempFile::new_in(parent)
-        .with_context(|| format!("create atomic output beside {}", path.display()))?;
-    temporary
-        .write_all(bytes)
-        .and_then(|()| temporary.flush())
-        .with_context(|| format!("write atomic output for {}", path.display()))?;
-    temporary
-        .as_file()
-        .sync_all()
-        .with_context(|| format!("sync atomic output for {}", path.display()))?;
-    temporary
-        .persist(path)
-        .map_err(|error| error.error)
-        .with_context(|| format!("replace output atomically at {}", path.display()))?;
-    Ok(())
+    minibox_core::atomic_file::write_atomic(path, bytes)
 }
 
 #[derive(Deserialize, Serialize)]

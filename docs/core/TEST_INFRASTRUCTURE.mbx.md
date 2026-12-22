@@ -37,6 +37,8 @@ generated: 2026-09-16
 > Re-verified 2026-12-22 against `a1ebf424`: added five inline allocator tests in
 > `minibox-core::uid_range` and one inline regression test for post-spawn run cleanup; no suite
 > or workflow change.
+> Re-checked 2026-12-22 for #590: added four inline `atomic_file` tests in
+> `minibox-core`; no suite or workflow change.
 
 > Generated 2026-04-27 from automated codebase analysis.
 > Updated 2026-05-07: macOS nextest cross-platform count updated (506, was ~760).

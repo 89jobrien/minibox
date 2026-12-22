@@ -46,6 +46,9 @@ Last updated: 2026-12-22
 
 > Re-verified 2026-12-22 against `a1ebf424`: the Colima commit path now uses the in-VM
 > `nerdctl` committer (#520); adapter capability rows are unchanged.
+>
+> Re-checked 2026-12-22 for #590: durable state writes are an internal reliability
+> fix; adapter rows unchanged.
 
 ---
 

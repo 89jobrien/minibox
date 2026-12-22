@@ -29,6 +29,9 @@ Last updated: 2026-12-22
 >
 > Re-verified 2026-12-22 against `a1ebf424`: no new non-obvious pattern recorded; the uid-range
 > pool and post-spawn run cleanup are covered by inline tests.
+>
+> Re-checked 2026-12-22 for #590: `rename` alone is not durable; use
+> `minibox-core::atomic_file::write_atomic` for persisted state.
 
 Deep reference for debugging container init, cgroups, proptest, macros, and protocol edges.
 For Rust coding conventions see `.claude/rules/rust-patterns.md`.

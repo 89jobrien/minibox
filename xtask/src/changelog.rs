@@ -2,7 +2,6 @@
 
 use anyhow::{Context, Result, bail};
 use std::fs;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use xshell::{Shell, cmd};
 
@@ -64,22 +63,9 @@ fn prepare_with(
     )
 }
 
-/// Replaces a file atomically through a temporary sibling file.
+/// Replaces a file atomically and durably through a temporary sibling file.
 pub fn atomic_write(path: &Path, contents: &[u8]) -> Result<()> {
-    let parent = path
-        .parent()
-        .with_context(|| format!("output path has no parent: {}", path.display()))?;
-    let mut temporary = tempfile::NamedTempFile::new_in(parent)
-        .with_context(|| format!("creating temporary file beside {}", path.display()))?;
-    temporary
-        .write_all(contents)
-        .and_then(|()| temporary.flush())
-        .with_context(|| format!("writing temporary file for {}", path.display()))?;
-    temporary
-        .persist(path)
-        .map_err(|error| error.error)
-        .with_context(|| format!("replacing {}", path.display()))?;
-    Ok(())
+    minibox_core::atomic_file::write_atomic(path, contents)
 }
 
 fn insert_release(existing: &str, version: &str, fragment: &str) -> Result<String> {

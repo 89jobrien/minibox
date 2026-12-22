@@ -32,6 +32,8 @@ Last updated: 2026-12-22
 >
 > Re-verified 2026-12-22 against `a1ebf424`: no support-tier change; nested user-namespace UID
 > allocation is now derived from the enclosing namespace rather than assumed.
+>
+> Re-checked 2026-12-22 for #590: no support-tier change.
 
 See also: `docs/core/STABILITY_CHECKLIST.mbx.md` (mandatory gate list), `docs/core/FEATURE_MATRIX.mbx.md`
 (per-adapter capability breakdown), `docs/core/CRATE_TIERS.mbx.md` (architectural layer

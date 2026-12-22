@@ -33,6 +33,9 @@ generated: 2026-09-16
 
 > Verified 2026-12-22 against `a1ebf424`: the crate set is unchanged; `minibox-core` gained the
 > `uid_range` module (UID/GID range allocation for user namespaces).
+>
+> Re-checked 2026-12-22 for #590: `minibox-core` gained the `atomic_file` module
+> (crash-durable atomic writes).
 
 ## Summary
 

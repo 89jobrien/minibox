@@ -32,6 +32,9 @@ Last updated: 2026-12-22
 >
 > Re-verified 2026-12-22 against `a1ebf424`: no audited guard changed; the uid-range allocator
 > carries its own inline tests in `minibox-core::uid_range`.
+>
+> Re-checked 2026-12-22 for #590: no audited guard changed; `atomic_file` carries
+> its own round-trip, leftover-cleanup, and owner-only tests.
 
 All tests referenced below are in the module's own `#[cfg(test)]` block unless
 otherwise noted. Totals cover the seven modules listed below; the mount-remount seccomp filter
