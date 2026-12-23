@@ -34,6 +34,9 @@ generated: 2026-09-16
 >
 > Re-verified 2026-12-22 against `a1ebf424`: workspace layout list now includes
 > `minibox-decision` and `minibox-signpost`; no style rule changes.
+>
+> Re-checked 2026-12-23 for #521: cgroup isolation tests now skip with a clear harness
+> requirement instead of a misleading EBUSY; no style rule changes.
 
 Minibox is a Rust 2024 container runtime. This document records the patterns observed throughout
 the codebase — follow them when adding or modifying code.

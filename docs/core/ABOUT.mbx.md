@@ -36,6 +36,9 @@ generated: 2026-09-16
 > Re-verified 2026-12-22 against `a1ebf424`: recent work (commit-path volume masking,
 > post-spawn run cleanup, UID-range derivation from the enclosing user namespace) is
 > internal; the overview and platform table are unchanged.
+>
+> Re-checked 2026-12-23 for #521: cgroup isolation tests now skip with a clear harness
+> requirement instead of a misleading EBUSY; overview and platform table unchanged.
 
 A container runtime written in Rust. Daemon/CLI split, OCI image pulling, Linux namespace
 isolation, cgroups v2 resource limits, and overlay filesystem support. Hexagonal architecture

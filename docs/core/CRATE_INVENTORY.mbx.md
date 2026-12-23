@@ -33,6 +33,9 @@ generated: 2026-09-16
 
 > Verified 2026-12-22 against `a1ebf424`: the crate set is unchanged; `minibox-core` gained the
 > `uid_range` module (UID/GID range allocation for user namespaces).
+>
+> Re-checked 2026-12-23 for #521: cgroup isolation tests now skip with a clear harness
+> requirement instead of a misleading EBUSY; no crate change.
 
 ## Summary
 
