@@ -12,7 +12,8 @@ use minibox_core::adapt;
 use minibox_core::domain::{
     ContainerRuntime, ContainerSpawnConfig, RuntimeCapabilities, SpawnResult, UidRangeMode,
 };
-use tracing::{debug, instrument};
+use minibox_core::uid_range::{UID_RANGE_SIZE, UidRangePool};
+use tracing::{debug, info, instrument};
 
 /// Linux namespaces implementation of the [`ContainerRuntime`] trait.
 ///
@@ -82,41 +83,63 @@ use tracing::{debug, instrument};
 /// ```
 #[derive(Debug, Clone)]
 pub struct LinuxNamespaceRuntime {
-    next_exclusive_id: std::sync::Arc<std::sync::Mutex<u32>>,
+    uid_pool: std::sync::Arc<std::sync::Mutex<Result<UidRangePool, String>>>,
 }
 
 impl LinuxNamespaceRuntime {
     /// Create a new Linux namespace container runtime adapter.
-    ///
-    /// This is a zero-sized type, so construction is trivial.
     pub fn new() -> Self {
         Self {
-            next_exclusive_id: std::sync::Arc::new(std::sync::Mutex::new(165_536)),
+            uid_pool: std::sync::Arc::new(std::sync::Mutex::new(Self::initial_uid_pool())),
+        }
+    }
+
+    /// Read the current user namespace's UID map and derive the allocatable pool.
+    fn initial_uid_pool() -> Result<UidRangePool, String> {
+        #[cfg(target_os = "linux")]
+        {
+            let contents = std::fs::read_to_string("/proc/self/uid_map")
+                .map_err(|error| format!("read /proc/self/uid_map: {error}"))?;
+            let euid = nix::unistd::geteuid().as_raw();
+            let pool = UidRangePool::from_uid_map(&contents, euid)?;
+            info!(
+                pool = %pool,
+                uid_map = %contents.trim(),
+                "uid range pool derived from the current user namespace"
+            );
+            Ok(pool)
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            Ok(UidRangePool::legacy())
+        }
+    }
+
+    /// Build a runtime backed by an explicit pool (tests only).
+    #[cfg(test)]
+    fn with_pool(pool: UidRangePool) -> Self {
+        Self {
+            uid_pool: std::sync::Arc::new(std::sync::Mutex::new(Ok(pool))),
         }
     }
 
     fn allocate_uid_mapping(&self, mode: UidRangeMode) -> Result<UidMapping> {
-        const RANGE_SIZE: u32 = 65_536;
-        const SHARED_RANGE_START: u32 = 100_000;
-        if mode == UidRangeMode::Shared {
-            return Ok(UidMapping {
-                host_uid: SHARED_RANGE_START,
-                host_gid: SHARED_RANGE_START,
-                size: RANGE_SIZE,
-            });
-        }
-        let mut next = self
-            .next_exclusive_id
+        let mut guard = self
+            .uid_pool
             .lock()
             .map_err(|_| anyhow::anyhow!("UID range allocator poisoned"))?;
-        let start = *next;
-        *next = next
-            .checked_add(RANGE_SIZE)
-            .ok_or_else(|| anyhow::anyhow!("exclusive UID range pool exhausted"))?;
+        let pool = guard
+            .as_mut()
+            .map_err(|message| anyhow::anyhow!("{message}"))?;
+        let start = if mode == UidRangeMode::Shared {
+            pool.allocate_shared()?
+        } else {
+            pool.allocate_exclusive()?
+        };
         Ok(UidMapping {
             host_uid: start,
             host_gid: start,
-            size: RANGE_SIZE,
+            size: UID_RANGE_SIZE,
         })
     }
 }
@@ -204,7 +227,7 @@ mod tests {
 
     #[test]
     fn exclusive_ranges_do_not_overlap() {
-        let runtime = LinuxNamespaceRuntime::new();
+        let runtime = LinuxNamespaceRuntime::with_pool(UidRangePool::legacy());
         let first = runtime
             .allocate_uid_mapping(UidRangeMode::Exclusive)
             .expect("first range");
@@ -217,7 +240,7 @@ mod tests {
 
     #[test]
     fn shared_ranges_reuse_the_explicit_shared_pool() {
-        let runtime = LinuxNamespaceRuntime::new();
+        let runtime = LinuxNamespaceRuntime::with_pool(UidRangePool::legacy());
         let first = runtime
             .allocate_uid_mapping(UidRangeMode::Shared)
             .expect("first range");

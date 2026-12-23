@@ -538,8 +538,54 @@ async fn dispatch(
             cgroup_parent,
             priority,
             dind,
+            isolation,
             ..
         } => {
+            if let Some(isolation_request) = isolation {
+                send_terminal_response(
+                    &tx,
+                    "Run",
+                    DaemonResponse::IsolationDenied {
+                        denial: minibox_core::protocol::IsolationDenial {
+                            code: if privileged {
+                                minibox_core::protocol::IsolationDenialCode::LegacyPrivilegedConflict
+                            } else {
+                                minibox_core::protocol::IsolationDenialCode::UnsupportedProfile
+                            },
+                            profile: Some(isolation_request.profile),
+                            control: None,
+                            adapter: None,
+                            message: if privileged {
+                                "privileged=true conflicts with explicit isolation profile; no workload was started".to_string()
+                            } else {
+                                "isolation profile requested, but no runtime adapter currently qualifies; no workload was started".to_string()
+                            },
+                        },
+                    },
+                )
+                .await;
+                return;
+            }
+
+            if privileged && !deps.policy.allow_privileged {
+                send_terminal_response(
+                    &tx,
+                    "Run",
+                    DaemonResponse::IsolationDenied {
+                        denial: minibox_core::protocol::IsolationDenial {
+                            code:
+                                minibox_core::protocol::IsolationDenialCode::LegacyPrivilegedNotAuthorized,
+                            profile: None,
+                            control: None,
+                            adapter: None,
+                            message: "legacy privileged execution requested but not authorized; no workload was started".to_string(),
+                        },
+                    },
+                )
+                .await;
+                return;
+            }
+
             let params = handler::RunParams {
                 image,
                 tag,
@@ -815,8 +861,15 @@ async fn dispatch(
             send_terminal_response(
                 &tx,
                 "GetIsolationCapabilities",
-                DaemonResponse::Error {
-                    message: "GetIsolationCapabilities not yet implemented".to_string(),
+                DaemonResponse::IsolationCapabilities {
+                    service: minibox_core::protocol::IsolationServiceCapabilities {
+                        protocol_version: 1,
+                        default_profile: minibox_core::domain::IsolationProfileId::StandardV1,
+                        compatibility_authorized: false,
+                        runtime: minibox_core::protocol::IsolationRuntimeCapabilities {
+                            supported_profiles: vec![],
+                        },
+                    },
                 },
             )
             .await;
@@ -1648,6 +1701,193 @@ mod tests {
                 );
             }
             other => panic!("expected Error (parse failure) for at-limit request, got {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn isolation_capabilities_report_no_qualified_profiles() {
+        let tmp = TempDir::new().expect("tempdir");
+        let (state, deps) = test_deps(&tmp);
+
+        let (client, server) = tokio::io::duplex(4096);
+        tokio::spawn(async move {
+            let _ = handle_connection(server, state, deps).await;
+        });
+        let (read_half, mut write_half) = tokio::io::split(client);
+        let mut reader = BufReader::new(read_half);
+
+        send_request(&mut write_half, &DaemonRequest::GetIsolationCapabilities).await;
+
+        match read_response(&mut reader).await {
+            DaemonResponse::IsolationCapabilities { service } => {
+                assert_eq!(service.protocol_version, 1);
+                assert_eq!(
+                    service.default_profile,
+                    minibox_core::domain::IsolationProfileId::StandardV1
+                );
+                assert!(!service.compatibility_authorized);
+                assert_eq!(
+                    service.runtime.supported_profiles,
+                    [] as [minibox_core::domain::IsolationProfileId; 0]
+                );
+            }
+            other => panic!("expected IsolationCapabilities, got {other:?}"),
+        }
+    }
+
+    fn explicit_isolation_run_request() -> DaemonRequest {
+        DaemonRequest::Run {
+            image: "alpine".to_string(),
+            tag: Some("latest".to_string()),
+            command: vec!["/bin/true".to_string()],
+            memory_limit_bytes: None,
+            cpu_weight: None,
+            ephemeral: false,
+            network: None,
+            mounts: vec![],
+            privileged: false,
+            shared_uid_range: false,
+            env: vec![],
+            name: None,
+            tty: false,
+            entrypoint: None,
+            user: None,
+            auto_remove: false,
+            priority: None,
+            urgency: None,
+            execution_context: None,
+            platform: None,
+            cgroup_parent: None,
+            dind: false,
+            dind_debug: false,
+            client_version: None,
+            isolation: Some(Box::new(minibox_core::protocol::IsolationProfileRequest {
+                profile: minibox_core::domain::IsolationProfileId::StandardV1,
+                capability_add: std::collections::BTreeSet::new(),
+                capability_drop: std::collections::BTreeSet::new(),
+                operator_authorization: None,
+            })),
+        }
+    }
+
+    #[tokio::test]
+    async fn explicit_isolation_request_is_rejected_before_legacy_run() {
+        let tmp = TempDir::new().expect("tempdir");
+        let (state, deps) = test_deps(&tmp);
+
+        let (client, server) = tokio::io::duplex(4096);
+        let server_state = state.clone();
+        tokio::spawn(async move {
+            let _ = handle_connection(server, server_state, deps).await;
+        });
+        let (read_half, mut write_half) = tokio::io::split(client);
+        let mut reader = BufReader::new(read_half);
+
+        let request = explicit_isolation_run_request();
+        send_request(&mut write_half, &request).await;
+
+        match read_response(&mut reader).await {
+            DaemonResponse::IsolationDenied { denial } => {
+                assert_eq!(
+                    denial.code,
+                    minibox_core::protocol::IsolationDenialCode::UnsupportedProfile
+                );
+                assert_eq!(
+                    denial.profile,
+                    Some(minibox_core::domain::IsolationProfileId::StandardV1)
+                );
+                assert_ne!(denial.message, "");
+            }
+            other => panic!("expected IsolationDenied, got {other:?}"),
+        }
+
+        match crate::daemon::handler::handle_list(state).await {
+            DaemonResponse::ContainerList { containers } => {
+                assert!(containers.is_empty(), "no container may be created");
+            }
+            other => panic!("expected ContainerList, got {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn legacy_privileged_requires_operator_authorization() {
+        let tmp = TempDir::new().expect("tempdir");
+        let (state, mut deps) = test_deps(&tmp);
+        let deps_mut = std::sync::Arc::get_mut(&mut deps).expect("unique test dependencies");
+        deps_mut.policy.allow_privileged = false;
+        let server_state = state.clone();
+
+        let (client, server) = tokio::io::duplex(4096);
+        tokio::spawn(async move {
+            let _ = handle_connection(server, server_state, deps).await;
+        });
+        let (read_half, mut write_half) = tokio::io::split(client);
+        let mut reader = BufReader::new(read_half);
+
+        let mut request = explicit_isolation_run_request();
+        if let DaemonRequest::Run {
+            privileged,
+            isolation,
+            ..
+        } = &mut request
+        {
+            *privileged = true;
+            *isolation = None;
+        }
+        send_request(&mut write_half, &request).await;
+
+        match read_response(&mut reader).await {
+            DaemonResponse::IsolationDenied { denial } => {
+                assert_eq!(
+                    denial.code,
+                    minibox_core::protocol::IsolationDenialCode::LegacyPrivilegedNotAuthorized
+                );
+            }
+            other => panic!("expected IsolationDenied, got {other:?}"),
+        }
+
+        match crate::daemon::handler::handle_list(state).await {
+            DaemonResponse::ContainerList { containers } => {
+                assert!(containers.is_empty(), "no container may be created");
+            }
+            other => panic!("expected ContainerList, got {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn privileged_conflicts_with_explicit_isolation_request() {
+        let tmp = TempDir::new().expect("tempdir");
+        let (state, deps) = test_deps(&tmp);
+
+        let (client, server) = tokio::io::duplex(4096);
+        let server_state = state.clone();
+        tokio::spawn(async move {
+            let _ = handle_connection(server, server_state, deps).await;
+        });
+        let (read_half, mut write_half) = tokio::io::split(client);
+        let mut reader = BufReader::new(read_half);
+
+        let mut request = explicit_isolation_run_request();
+        if let DaemonRequest::Run { privileged, .. } = &mut request {
+            *privileged = true;
+        }
+        send_request(&mut write_half, &request).await;
+
+        match read_response(&mut reader).await {
+            DaemonResponse::IsolationDenied { denial } => {
+                assert_eq!(
+                    denial.code,
+                    minibox_core::protocol::IsolationDenialCode::LegacyPrivilegedConflict
+                );
+            }
+            other => panic!("expected IsolationDenied, got {other:?}"),
+        }
+
+        match crate::daemon::handler::handle_list(state).await {
+            DaemonResponse::ContainerList { containers } => {
+                assert!(containers.is_empty(), "no container may be created");
+            }
+            other => panic!("expected ContainerList, got {other:?}"),
         }
     }
 

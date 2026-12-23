@@ -528,6 +528,10 @@ fn parse_image_ref(s: &str) -> (String, String) {
 }
 
 /// Constructs a dynamic native overlay commit adapter.
+///
+/// Only valid when the merged rootfs is a host-visible path (native, krun,
+/// smolvm). Colima and VZ keep the rootfs inside a VM and must wire
+/// `colima_container_committer` instead (issue #520).
 pub fn overlay_commit_adapter(
     image_store: Arc<ImageStore>,
     state: StateHandle,
