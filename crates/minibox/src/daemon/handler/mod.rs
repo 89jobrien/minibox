@@ -1139,6 +1139,60 @@ mod pub_crate_handler_tests {
         }
     }
 
+    // ── handle_run post-spawn failure cleanup (#525) ─────────────────────
+
+    /// #525: a run that fails after the process spawned (here: network
+    /// attach) must not leave a `Created` container with no PID behind.
+    /// The stop path runs, the network namespace is released, and the record
+    /// ends `Stopped` rather than `Created`.
+    #[tokio::test]
+    async fn handle_run_network_attach_failure_leaves_no_created_orphan() {
+        let tmp = TempDir::new().expect("create temp dir");
+        let state = make_state(&tmp);
+        let network = Arc::new(MockNetwork::new().with_attach_failure());
+        // A PID far above the OS limit: the stop path's kill() returns ESRCH
+        // instead of signalling a real process.
+        let runtime = Arc::new(MockRuntime::new().with_next_pid(2_000_000));
+        let mut deps = (*make_deps(&tmp)).clone();
+        deps.lifecycle.network_provider = network.clone();
+        deps.lifecycle.runtime = runtime;
+        let deps = Arc::new(deps);
+
+        let (tx, mut rx) = tokio::sync::mpsc::channel(8);
+        handle_run(
+            RunParams {
+                image: "alpine".to_string(),
+                ..Default::default()
+            },
+            Arc::clone(&state),
+            deps,
+            tx,
+        )
+        .await;
+
+        let response = rx.recv().await.expect("handle_run must respond");
+        assert!(
+            matches!(&response, DaemonResponse::Error { message } if message.contains("net.attach")),
+            "expected attach error, got {response:?}"
+        );
+
+        let containers = state.list_containers().await;
+        assert_eq!(containers.len(), 1, "failed container record must remain");
+        assert_ne!(
+            containers[0].state, "Created",
+            "a failed run must not leave the container in Created"
+        );
+        assert_eq!(
+            containers[0].state, "Stopped",
+            "stop path must mark the container Stopped"
+        );
+        assert_eq!(
+            network.cleanup_count(),
+            1,
+            "failed run must release its network namespace"
+        );
+    }
+
     // ── handle_load_image error path ──────────────────────────────────────
 
     #[tokio::test]

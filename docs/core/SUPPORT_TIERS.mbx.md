@@ -4,7 +4,7 @@ doctype: SUPPORT_TIERS
 project: mbx
 status: active
 created: 2026-06-13
-updated: 2026-12-01
+updated: 2026-12-22
 sources:
   - crates/minibox-core
   - crates/minibox-domain
@@ -25,10 +25,16 @@ generated: 2026-09-16
 
 Formal support-tier definitions for minibox crates and adapters.
 
-Last updated: 2026-12-12
+Last updated: 2026-12-23
 
 > Verified 2026-12-12 against `fbed757d`/`d53dc45a`: support tiers are unchanged — the
 > `execve` error-path refactor and the vsock listener doc fix do not affect platform support.
+>
+> Re-verified 2026-12-22 against `a1ebf424`: no support-tier change; nested user-namespace UID
+> allocation is now derived from the enclosing namespace rather than assumed.
+>
+> Re-checked 2026-12-23 for #521: cgroup isolation tests now skip with a clear harness
+> requirement instead of a misleading EBUSY; no support-tier change.
 
 See also: `docs/core/STABILITY_CHECKLIST.mbx.md` (mandatory gate list), `docs/core/FEATURE_MATRIX.mbx.md`
 (per-adapter capability breakdown), `docs/core/CRATE_TIERS.mbx.md` (architectural layer

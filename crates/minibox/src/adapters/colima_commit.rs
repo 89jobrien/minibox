@@ -475,5 +475,13 @@ mod tests {
             .load_manifest_pub("example/app", "latest")
             .expect("load stored manifest");
         assert_eq!(stored_manifest.layers.len(), 1);
+
+        let stored_layers = image_store
+            .get_image_layers("example/app", "latest")
+            .expect("get stored image layers");
+        assert!(
+            !stored_layers.is_empty(),
+            "commit must produce a non-empty layer set in the ImageStore"
+        );
     }
 }

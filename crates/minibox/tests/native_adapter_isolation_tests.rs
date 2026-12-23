@@ -23,8 +23,41 @@ use minibox_macros::require_capability;
 use rstest::{fixture, rstest};
 use serial_test::serial;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tempfile::TempDir;
+
+// ---------------------------------------------------------------------------
+// cgroup move-back helpers (#521)
+// ---------------------------------------------------------------------------
+
+/// The cgroup this process is expected to return to after a test moves it.
+fn move_back_parent() -> PathBuf {
+    PathBuf::from(
+        std::env::var("MINIBOX_CGROUP_ROOT")
+            .unwrap_or_else(|_| "/sys/fs/cgroup/minibox.slice/miniboxd.service".to_string()),
+    )
+}
+
+/// Whether the test process can move back out of a test cgroup.
+///
+/// cgroup v2's no-internal-process rule rejects the move with `EBUSY` when the
+/// parent already has child cgroups. Raw `cargo test` hits that; the
+/// `runner-leaf` harness (`cargo xtask test integration`) does not. Checking
+/// before the test moves itself keeps a skip from leaking the test cgroup.
+fn can_move_back(parent: &Path) -> bool {
+    let Ok(entries) = fs::read_dir(parent) else {
+        return true;
+    };
+    let childless = !entries.flatten().any(|entry| entry.path().is_dir());
+    if !childless {
+        eprintln!(
+            "skipping: {} has child cgroups, so cgroup v2 rejects moving the test process \
+             back out. Run under `cargo xtask test integration` (runner-leaf harness).",
+            parent.display()
+        );
+    }
+    childless
+}
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -331,6 +364,11 @@ fn cgroup_add_process_writes_pid_to_cgroup_procs() {
     require_capability!(caps, is_root, "requires root");
     require_capability!(caps, cgroups_v2, "requires cgroup v2");
 
+    let parent = move_back_parent();
+    if !can_move_back(&parent) {
+        return;
+    }
+
     let env = cgroup_env("addpid", ResourceConfig::default());
     let my_pid = std::process::id();
     env.limiter
@@ -344,17 +382,13 @@ fn cgroup_add_process_writes_pid_to_cgroup_procs() {
     );
 
     // Move self back to parent before rmdir (avoids EBUSY).
-    let parent = PathBuf::from(
-        std::env::var("MINIBOX_CGROUP_ROOT")
-            .unwrap_or_else(|_| "/sys/fs/cgroup/minibox.slice/miniboxd.service".to_string()),
-    )
-    .join("cgroup.procs");
-    if parent.exists() {
+    let procs = parent.join("cgroup.procs");
+    if procs.exists() {
         // Must not swallow this: the process is inside the cgroup being
         // cleaned up, and a failed move-back surfaces later as a confusing
         // EBUSY from `cleanup` rather than as the cause.
-        fs::write(&parent, my_pid.to_string()).unwrap_or_else(|e| {
-            panic!("failed to move pid {my_pid} back to parent cgroup {parent:?}: {e}");
+        fs::write(&procs, my_pid.to_string()).unwrap_or_else(|e| {
+            panic!("failed to move pid {my_pid} back to parent cgroup {procs:?}: {e}");
         });
     }
 
@@ -473,6 +507,11 @@ fn cgroup_cleanup_removes_all_state() {
     require_capability!(caps, is_root, "requires root");
     require_capability!(caps, cgroups_v2, "requires cgroup v2");
 
+    let parent = move_back_parent();
+    if !can_move_back(&parent) {
+        return;
+    }
+
     let id = format!("test-isolation-cleanup-{}", std::process::id());
     let limiter = CgroupV2Limiter::new();
 
@@ -497,17 +536,13 @@ fn cgroup_cleanup_removes_all_state() {
         .expect("add self to cgroup");
 
     // Move self back to parent cgroup (required before cleanup on some systems).
-    let parent = std::path::PathBuf::from(
-        std::env::var("MINIBOX_CGROUP_ROOT")
-            .unwrap_or_else(|_| "/sys/fs/cgroup/minibox.slice/miniboxd.service".to_string()),
-    )
-    .join("cgroup.procs");
-    if parent.exists() {
+    let procs = parent.join("cgroup.procs");
+    if procs.exists() {
         // Must not swallow this: the process is inside the cgroup being
         // cleaned up, and a failed move-back surfaces later as a confusing
         // EBUSY from `cleanup` rather than as the cause.
-        fs::write(&parent, my_pid.to_string()).unwrap_or_else(|e| {
-            panic!("failed to move pid {my_pid} back to parent cgroup {parent:?}: {e}");
+        fs::write(&procs, my_pid.to_string()).unwrap_or_else(|e| {
+            panic!("failed to move pid {my_pid} back to parent cgroup {procs:?}: {e}");
         });
     }
 
