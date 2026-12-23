@@ -99,9 +99,16 @@ fn musl_gcc_for(target: &str) -> String {
     }
 }
 
+/// Arguments used to probe for the `zigbuild` subcommand.
+///
+/// `cargo zigbuild --version` is rejected by the subcommand, so probing with
+/// `--version` reports "not installed" even when cargo-zigbuild is present and
+/// silently disables the zigbuild path. `--help` is accepted.
+const ZIGBUILD_PROBE_ARGS: [&str; 2] = ["zigbuild", "--help"];
+
 fn has_cargo_zigbuild() -> bool {
     std::process::Command::new("cargo")
-        .args(["zigbuild", "--version"])
+        .args(ZIGBUILD_PROBE_ARGS)
         .output()
         .is_ok_and(|o| o.status.success())
 }
@@ -604,6 +611,17 @@ mod tests {
         assert!(result.is_ok(), "builder failed: {result:?}");
         assert!(output.exists(), "initramfs.img should be created");
         assert!(output.metadata().unwrap().len() > 0, "should be non-empty");
+    }
+
+    /// #524: `cargo zigbuild` rejects `--version`, so probing that flag always
+    /// reported the subcommand as absent and left the zigbuild path dead.
+    #[test]
+    fn zigbuild_probe_uses_help_not_version() {
+        assert_eq!(
+            ZIGBUILD_PROBE_ARGS,
+            ["zigbuild", "--help"],
+            "the probe must use a flag the zigbuild subcommand accepts"
+        );
     }
 
     #[test]

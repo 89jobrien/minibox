@@ -4,7 +4,7 @@ doctype: ARCHITECTURE
 project: mbx
 status: active
 created: 2026-05-06
-updated: 2026-12-01
+updated: 2026-12-22
 sources:
   - Cargo.toml
   - crates/minibox-domain
@@ -34,6 +34,10 @@ generated: 2026-09-16
 > Verified 2026-12-12 against `fbed757d`/`d53dc45a` and the `minibox-decision` equality derive:
 > no boundary, dependency-ring, or protocol changes — the `execve` and vsock-listener fixes are
 > internal to `minibox`/`miniboxd`.
+>
+> Re-verified 2026-12-22 against `a1ebf424`: UID/GID range allocation was extracted to the pure
+> `minibox-core::uid_range` module and the Linux runtime adapter now derives its pool from
+> `/proc/self/uid_map` (#526); no crate, dependency-ring, or protocol change.
 
 > Generated 2026-04-27 from automated codebase analysis.
 > Updated 2026-05-05: crate count, version, dep graph, default adapter, protocol counts.

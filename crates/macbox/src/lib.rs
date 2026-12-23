@@ -69,9 +69,13 @@ pub fn build_colima_handler_dependencies(
     let registry = Arc::new(ColimaRegistry::new().with_executor(executor.clone()));
     let registry_port: DynImageRegistry = registry.clone();
     let image_loader: DynImageLoader = registry;
-    let commit_adapter = minibox::adapters::commit::overlay_commit_adapter(
+    // Colima's merged rootfs lives inside the Lima VM, so the host-side
+    // overlay adapter would silently commit an empty image. Route commit
+    // through nerdctl in the VM instead (issue #520).
+    let commit_adapter = minibox::adapters::colima_container_committer(
         Arc::clone(&state.image_store),
-        Arc::clone(&state) as minibox::container_state::StateHandle,
+        data_dir.join("exports"),
+        executor.clone(),
     );
     let registry_router = Arc::new(HostnameRegistryRouter::new(
         registry_port,
@@ -736,9 +740,16 @@ mod tests {
     async fn colima_dependencies_wire_local_commit_build_and_push_adapters() {
         let (_tmp, deps) = colima_deps_for_test().await;
 
+        let commit_adapter = deps
+            .build
+            .commit_adapter
+            .as_ref()
+            .expect("commit adapter should be wired");
         assert!(
-            deps.build.commit_adapter.is_some(),
-            "commit adapter should be wired"
+            commit_adapter
+                .as_any()
+                .is::<minibox::adapters::ColimaContainerCommitter>(),
+            "Colima suite must wire ColimaContainerCommitter, not the host-side overlay adapter"
         );
         assert!(
             deps.build.image_builder.is_some(),

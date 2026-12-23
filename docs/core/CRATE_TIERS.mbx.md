@@ -4,7 +4,7 @@ doctype: CRATE_TIERS
 project: mbx
 status: active
 created: 2026-06-13
-updated: 2026-12-01
+updated: 2026-12-22
 sources:
   - Cargo.toml
   - crates/minibox-domain
@@ -35,10 +35,13 @@ This document classifies every crate in the minibox workspace by support tier,
 defines ownership, and sets the stabilization policy that governs adding new
 crates and wiring new adapter suites.
 
-Last updated: 2026-12-12
+Last updated: 2026-12-22
 
 > Verified 2026-12-12 against `fbed757d`/`d53dc45a` and the `minibox-decision` equality derive:
 > no crate moves tiers — the `minibox`/`miniboxd` fixes are internal and the derive is additive.
+>
+> Re-verified 2026-12-22 against `a1ebf424`: no crate moves tiers; the uid-range allocator
+> extraction is a module-level move within `minibox-core`.
 
 See also: `docs/core/SUPPORT_TIERS.mbx.md` (support commitment level — Tier 1 Production /
 Tier 2 Experimental / Tier 3 Stub — SLA, CI coverage, breaking-change policy).

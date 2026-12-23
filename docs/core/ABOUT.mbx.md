@@ -4,7 +4,7 @@ doctype: ABOUT
 project: mbx
 status: active
 created: 2026-03-15
-updated: 2026-12-01
+updated: 2026-12-22
 sources:
   - Cargo.toml
   - crates/minibox-domain
@@ -32,6 +32,10 @@ generated: 2026-09-16
 > Verified 2026-12-12 against `fbed757d`/`d53dc45a` and the `minibox-decision` equality derive:
 > the overview below is unchanged — recent fixes are internal (`execve` error path, vsock
 > listener docs) with no user-facing behavior change.
+>
+> Re-verified 2026-12-22 against `a1ebf424`: recent work (commit-path volume masking,
+> post-spawn run cleanup, UID-range derivation from the enclosing user namespace) is
+> internal; the overview and platform table are unchanged.
 
 A container runtime written in Rust. Daemon/CLI split, OCI image pulling, Linux namespace
 isolation, cgroups v2 resource limits, and overlay filesystem support. Hexagonal architecture
