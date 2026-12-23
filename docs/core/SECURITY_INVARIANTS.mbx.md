@@ -4,7 +4,7 @@ doctype: SECURITY_INVARIANTS
 project: mbx
 status: active
 created: 2026-05-02
-updated: 2026-12-01
+updated: 2026-12-22
 sources:
   - crates/minibox-core/src/image/layer.rs
   - crates/minibox/src/container/process.rs
@@ -28,7 +28,17 @@ security-critical invariant has been broken.
 
 Reference commits: `8ea4f73` (tar extraction safety), `2fc7036` (symlink rewrite + setuid strip).
 
-Last updated: 2026-12-12
+Last updated: 2026-12-23
+
+> Re-verified 2026-12-22 against `a1ebf424`: §14 updated for UID-range derivation from the
+> enclosing namespace (#526); post-spawn run failures now terminate and reap the container
+> (#525).
+>
+> Re-checked 2026-12-22 for #590: persisted state, trace, and lease files now fsync
+> before rename and fsync the parent directory; owner-only mode is enforced by the
+> shared helper.
+>
+> Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
 
 > Verified 2026-12-12 against `dba7b611`/`fbed757d`: the `execve` error path now matches
 > exhaustively on `Result<Infallible, _>` instead of `unreachable!()` after `?`. Success/failure
@@ -384,7 +394,9 @@ relying on this invariant in production.
 
 **Decision:** Native containers create a user namespace and default to an exclusive, contiguous 65,536-ID host UID/GID range. Reusing a host range weakens tenant isolation because an escaped process can address files from another container with the same mapped IDs, so it requires the explicit `mbx run --shared-uid-range` opt-in. The shared pool is kept disjoint from the exclusive allocator.
 
-**Code path:** `UidRangeMode` in `crates/minibox-domain/src/runtime.rs`; range allocation in `crates/minibox/src/adapters/runtime.rs`; `CLONE_NEWUSER` and parent-side `uid_map`/`gid_map` setup in `crates/minibox/src/container/{namespace,process}.rs`.
+The allocator derives its pool from `/proc/self/uid_map` rather than assuming fixed ids: a range is taken only from ids the current user namespace can address. This keeps minibox working when nested inside another user-namespace runtime, where an unrepresentable range makes ordinary file creation fail with `EOVERFLOW` (issue #526). When the namespace can represent the historical shared (100000) and exclusive (165536) starts they are kept unchanged; otherwise the pool is confined to the largest mapped segment, and the shared range falls back to an exclusive allocation when no room remains for both.
+
+**Code path:** `UidRangeMode` in `crates/minibox-domain/src/runtime.rs`; pool derivation in `crates/minibox-core/src/uid_range.rs`; adapter wiring in `crates/minibox/src/adapters/runtime.rs`; `CLONE_NEWUSER` and parent-side `uid_map`/`gid_map` setup in `crates/minibox/src/container/{namespace,process}.rs`.
 
 ---
 

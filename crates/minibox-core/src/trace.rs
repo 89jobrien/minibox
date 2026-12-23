@@ -136,11 +136,8 @@ impl TraceStore for FileTraceStore {
             .with_context(|| format!("serialise trace {id}"))?;
 
         let path = self.path_for(id);
-        let tmp = path.with_extension("json.tmp");
-        std::fs::write(&tmp, &json)
-            .with_context(|| format!("write trace tmp {}", tmp.display()))?;
-        std::fs::rename(&tmp, &path)
-            .with_context(|| format!("rename trace {} → {}", tmp.display(), path.display()))?;
+        crate::atomic_file::write_atomic(&path, json.as_bytes())
+            .with_context(|| format!("persist trace {}", path.display()))?;
         Ok(())
     }
 

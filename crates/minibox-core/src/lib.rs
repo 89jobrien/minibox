@@ -44,6 +44,15 @@
 //! | [`doctor`] | Runtime health check engine behind `mbx doctor` — host, virtualization, adapter binaries, CNI plugins, daemon reachability, optional toolchain probes. |
 //! | [`error`] | Top-level [`MiniboxError`] type and cross-platform error types. |
 //! | [`vm_boot`] | Guest VM boot contract (kernel command line, virtiofs tags, ESP layout) shared by the macOS `vz` adapter and `cargo xtask build-vm-image`. |
+//! | [`uid_range`] | UID/GID range allocation derived from the current user namespace's `/proc/self/uid_map`. |
+//! | [`atomic_file`] | Crash-durable atomic file replacement (`fsync` + rename + directory `fsync`). |
+//! | [`client`] | Daemon socket client: [`client::DaemonClient`], [`client::DaemonResponseStream`], [`client::DaemonWriter`]. |
+//! | [`events`] | Event-broker adapter and compatibility exports. |
+//! | [`path`] | Path validation primitives that prevent traversal outside trusted roots; re-exports `InternalPath`. |
+//! | [`progress`] | Async-runtime adapters for domain progress sinks. |
+//! | [`trace`] | Trace storage port and the file-backed trace adapter. |
+//! | [`tracing_init`] | Global tracing subscriber initialization. |
+//! | [`typestate`] | Compile-time container lifecycle typestate. |
 //!
 //! ## Feature flags
 //!
@@ -54,6 +63,7 @@
 
 pub mod adapter_registry;
 pub mod adapters;
+pub mod atomic_file;
 pub mod doctor;
 pub mod domain;
 pub mod error;
@@ -64,6 +74,7 @@ pub mod progress;
 pub mod protocol;
 pub mod trace;
 pub mod tracing_init;
+pub mod uid_range;
 pub mod vm_boot;
 
 pub mod client;

@@ -4,7 +4,7 @@ doctype: CODE_STYLE
 project: mbx
 status: active
 created: 2026-06-13
-updated: 2026-12-01
+updated: 2026-12-22
 sources:
   - crates/minibox-domain
   - crates/minibox-core
@@ -31,6 +31,14 @@ generated: 2026-09-16
 > Verified 2026-12-12 against `fbed757d`/`d53dc45a`: recent Linux clippy fixes
 > (`redundant_clone` in the `execve` error arm, `too_long_first_doc_paragraph` on the
 > Linux-only vsock listener) follow the existing `-D warnings` convention; no style rule changes.
+>
+> Re-verified 2026-12-22 against `a1ebf424`: workspace layout list now includes
+> `minibox-decision` and `minibox-signpost`; no style rule changes.
+>
+> Re-checked 2026-12-22 for #590: hand-rolled temp-file + rename writes were replaced
+> by `minibox-core::atomic_file`; no style rule changes.
+>
+> Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
 
 Minibox is a Rust 2024 container runtime. This document records the patterns observed throughout
 the codebase — follow them when adding or modifying code.
@@ -78,7 +86,9 @@ crates/
   mcp/              # minibox-mcp stdio control surface
   minibox-cni/      # feature-gated CNI implementation for native bridge networking
   minibox-tui/      # read-only terminal dashboard
+  minibox-signpost/ # macOS os_signpost instrumentation
   minibox-bench/    # Criterion benchmarks
+  minibox-decision/ # typed-question decision models
   ail/              # agent-improvement placeholder
 xtask/              # Cargo xtask: pre-commit, verify, prepush, cleanup gates
 ```

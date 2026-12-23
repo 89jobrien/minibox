@@ -4,7 +4,7 @@ doctype: TEST_INFRASTRUCTURE
 project: mbx
 status: active
 created: 2026-05-06
-updated: 2026-12-01
+updated: 2026-12-22
 sources:
   - crates/minibox
   - crates/minibox-core
@@ -34,6 +34,13 @@ generated: 2026-09-16
 > Updated 2026-12-13 against `3de817cf`: self-hosted e2e jobs (`test-e2e`, `test-integration`,
 > `test-protocol-e2e-linux`) are gated on `vars.ENABLE_SELFHOSTED_E2E` while the runner is
 > decommissioned; `ci-ok` treats them as skipped.
+> Re-verified 2026-12-22 against `a1ebf424`: added five inline allocator tests in
+> `minibox-core::uid_range` and one inline regression test for post-spawn run cleanup; no suite
+> or workflow change.
+> Re-checked 2026-12-22 for #590: added four inline `atomic_file` tests in
+> `minibox-core`; no suite or workflow change.
+>
+> Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
 
 > Generated 2026-04-27 from automated codebase analysis.
 > Updated 2026-05-07: macOS nextest cross-platform count updated (506, was ~760).

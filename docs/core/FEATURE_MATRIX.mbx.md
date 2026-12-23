@@ -4,7 +4,7 @@ doctype: FEATURE_MATRIX
 project: mbx
 status: active
 created: 2026-04-19
-updated: 2026-12-01
+updated: 2026-12-22
 sources:
   - crates/minibox/src/daemon/handler
   - crates/minibox/src/adapters/limiter.rs
@@ -42,7 +42,15 @@ generated: 2026-09-16
 
 Per-platform capability breakdown for minibox adapters.
 
-Last updated: 2026-12-11
+Last updated: 2026-12-23
+
+> Re-verified 2026-12-22 against `a1ebf424`: the Colima commit path now uses the in-VM
+> `nerdctl` committer (#520); adapter capability rows are unchanged.
+>
+> Re-checked 2026-12-22 for #590: durable state writes are an internal reliability
+> fix; adapter rows unchanged.
+>
+> Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
 
 ---
 

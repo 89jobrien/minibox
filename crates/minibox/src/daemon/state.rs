@@ -132,32 +132,9 @@ impl StateRepository for JsonFileRepository {
     fn save_containers(&self, containers: &HashMap<String, ContainerRecord>) -> anyhow::Result<()> {
         let json = serde_json::to_string_pretty(containers)
             .map_err(|e| anyhow::anyhow!("failed to serialise state: {e}"))?;
-
-        let tmp_path = self.path.with_extension("json.tmp");
-        std::fs::write(&tmp_path, &json).map_err(|e| {
-            anyhow::anyhow!("failed to write state file {}: {}", tmp_path.display(), e)
-        })?;
-
-        // SECURITY: Restrict state file to owner-only.
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            const OWNER_RW_PERMS: u32 = 0o600;
-            let permissions = std::fs::Permissions::from_mode(OWNER_RW_PERMS);
-            if let Err(e) = std::fs::set_permissions(&tmp_path, permissions) {
-                warn!("failed to set state file permissions: {}", e);
-            }
-        }
-
-        std::fs::rename(&tmp_path, &self.path).map_err(|e| {
-            anyhow::anyhow!(
-                "failed to rename {} → {}: {}",
-                tmp_path.display(),
-                self.path.display(),
-                e
-            )
-        })?;
-        Ok(())
+        // SECURITY: the helper creates the file owner-only; state contains PIDs
+        // and rootfs paths that should not be world-readable.
+        minibox_core::atomic_file::write_atomic(&self.path, json.as_bytes())
     }
 }
 
@@ -498,28 +475,12 @@ impl DaemonState {
         };
         drop(map); // release lock before I/O
 
-        let tmp_path = self.state_file.with_extension("json.tmp");
-        if let Err(e) = std::fs::write(&tmp_path, &json) {
-            warn!("failed to write state file {}: {}", tmp_path.display(), e);
-            return;
-        }
-        // SECURITY: Restrict state file to owner-only. Contains PIDs and
-        // rootfs paths that should not be world-readable.
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            const OWNER_RW_PERMS: u32 = 0o600;
-            let permissions = std::fs::Permissions::from_mode(OWNER_RW_PERMS);
-            if let Err(e) = std::fs::set_permissions(&tmp_path, permissions) {
-                warn!("failed to set state file permissions: {}", e);
-            }
-        }
-        if let Err(e) = std::fs::rename(&tmp_path, &self.state_file) {
+        // SECURITY: the helper creates the file owner-only; state contains PIDs
+        // and rootfs paths that should not be world-readable.
+        if let Err(e) = minibox_core::atomic_file::write_atomic(&self.state_file, json.as_bytes()) {
             warn!(
-                "failed to rename {} → {}: {}",
-                tmp_path.display(),
-                self.state_file.display(),
-                e
+                "failed to persist state file {}: {e:#}",
+                self.state_file.display()
             );
         }
     }

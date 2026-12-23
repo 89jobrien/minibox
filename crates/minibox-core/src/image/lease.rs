@@ -78,9 +78,10 @@ impl DiskLeaseService {
             let leases = self.leases.read().await;
             serde_json::to_vec_pretty(&*leases)?
         };
-        let tmp = self.path.with_extension("json.tmp");
-        tokio::fs::write(&tmp, &bytes).await?;
-        tokio::fs::rename(&tmp, &self.path).await?;
+        let path = self.path.clone();
+        tokio::task::spawn_blocking(move || crate::atomic_file::write_atomic(&path, &bytes))
+            .await
+            .context("lease: join durable write task")??;
         Ok(())
     }
 }
