@@ -17,7 +17,7 @@ Gates and review prompts for adding new Core or Platform crates, or promoting an
 crate. See `docs/core/SUPPORT_TIERS.mbx.md` for the full support-tier definitions and promotion
 criteria.
 
-Last updated: 2026-12-13
+Last updated: 2026-12-23
 
 > Verified 2026-12-12 against `45151623`: `ci.yml` now checks out with `fetch-depth: 0` so the
 > docs-staleness gate runs on full history, and the stale-name audit exempts
@@ -25,6 +25,9 @@ Last updated: 2026-12-13
 > Updated 2026-12-13 against `3de817cf`: self-hosted e2e jobs are gated on
 > `vars.ENABLE_SELFHOSTED_E2E` (unset while the runner is decommissioned), so `ci-ok` no
 > longer stalls waiting for a self-hosted runner.
+>
+> Re-checked 2026-12-22 for #116: CI now compiles Linux-only test targets on ubuntu and enforces
+> an 80% handler-function coverage gate; stability gate definitions unchanged.
 
 ---
 
