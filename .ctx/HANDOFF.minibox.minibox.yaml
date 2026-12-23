@@ -1,6 +1,6 @@
 project: minibox
 id: minibox
-updated: 20261216.220753
+updated: 20261223.132739
 items:
 - id: gh-473
   doob_uuid: 5eacf629-fd32-4a33-840b-cadf303fc339
@@ -374,7 +374,43 @@ items:
   description: GitHub deleted the release branch after PR #614 merged (delete_branch_on_merge=true); recreated at main tip 3bd75db4. Decide whether to disable auto-delete or recreate release each promotion cycle.
   files: []
   extra: []
+- id: land-open-prs
+  name: land-open-pull-requests
+  priority: P2
+  status: open
+  title: Land open PRs #629-#632 after CI
+  description: 'Open PRs from the Dec 20-23 session: #629 CI gates for #116, #630 durable atomic writes for #590, #631 zigbuild probe for #524, #632 cgroup skip for #521. Merge as CI reports; #526 closes once the #629 CI run compiles its Linux-only code.'
+  files: []
+  extra: []
 log:
+- date: '20261223.132739'
+  session: 4
+  summary: 'Triage sweep and P1/P2 fixes: closed 9 already-resolved issues (#520 #522 #523 #525 #528 #529 #553 #554 #571); landed #525 run cleanup, #526 UID-range pool, and #590 durable atomic writes; refreshed derived docs; opened PRs #629 (#116 CI gates), #630 (#590), #631 (#524), and #632 (#521).'
+  commits:
+  - sha: 8752bb67
+    branch: develop
+  - sha: ebf7aced
+    branch: develop
+  - sha: 468fc94f
+    branch: develop
+  - sha: 5a1d47de
+    branch: develop
+  - sha: 70a3b90d
+    branch: develop
+  - sha: a1ebf424
+    branch: develop
+  - sha: 4c6a7afa
+    branch: develop
+  - sha: 16e3c70e
+    branch: fix/116-linux-ci-gates
+  - sha: 163b3845
+    branch: fix/116-linux-ci-gates
+  - sha: 0aabaef8
+    branch: fix/590-durable-atomic-writes
+  - sha: d70c93ea
+    branch: fix/524-zigbuild-probe
+  - sha: c9c03d27
+    branch: fix/521-cgroup-skip
 - date: '20261216.220753'
   session: 3
   summary: 'Ran doob handoff sync linking 36 HANDOFF items; captured pending items as doob todos; closed duplicate GitHub issues #608-610 in favor of originals #507/#496/#473 and remapped doob gh-sync state to the originals.'
