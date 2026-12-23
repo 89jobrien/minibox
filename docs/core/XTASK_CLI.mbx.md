@@ -20,7 +20,11 @@ generated: 2026-09-16
 
 # xtask CLI Reference
 
-Last updated: 2026-12-11
+Last updated: 2026-12-23
+
+> Re-checked 2026-12-23 for #590: `context/output.rs`'s `atomic_write` now delegates to
+> `minibox_core::atomic_file::write_atomic` instead of `tempfile::NamedTempFile`; CLI
+> subcommands and output files are unchanged, only the durability and cleanup path differs.
 
 Full command surface of `cargo xtask`, rendered from `xtask/schema/cli.schema.json`
 (the machine-readable source of truth — regenerate this doc by hand alongside the

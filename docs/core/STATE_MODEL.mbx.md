@@ -14,7 +14,13 @@ generated: 2026-08-28
 
 How minibox tracks container state across daemon restarts.
 
-Last updated: 2026-12-11
+Last updated: 2026-12-23
+
+> Re-checked 2026-12-23 for #590: both `JsonFileRepository::save_containers` and the
+> debounced snapshot writer now call `minibox_core::atomic_file::write_atomic` instead of
+> an inline temp-file write + rename, so persisted state gets owner-only (0600) creation,
+> `sync_all` before rename, and a parent-directory fsync; the file format and save points
+> are unchanged.
 
 ---
 
