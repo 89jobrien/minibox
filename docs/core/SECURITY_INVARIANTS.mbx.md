@@ -28,7 +28,7 @@ security-critical invariant has been broken.
 
 Reference commits: `8ea4f73` (tar extraction safety), `2fc7036` (symlink rewrite + setuid strip).
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 > Re-verified 2026-12-22 against `a1ebf424`: §14 updated for UID-range derivation from the
 > enclosing namespace (#526); post-spawn run failures now terminate and reap the container
@@ -37,6 +37,8 @@ Last updated: 2026-12-22
 > Re-checked 2026-12-22 for #590: persisted state, trace, and lease files now fsync
 > before rename and fsync the parent directory; owner-only mode is enforced by the
 > shared helper.
+>
+> Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
 
 > Verified 2026-12-12 against `dba7b611`/`fbed757d`: the `execve` error path now matches
 > exhaustively on `Result<Infallible, _>` instead of `unreachable!()` after `?`. Success/failure

@@ -24,7 +24,7 @@ listed with a pass/fail verdict: **PASS** means at least one test exists that
 would fail if the guard were deleted or inverted; **FAIL** means no such test
 was found.
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 > Verified 2026-12-12 against `dba7b611`/`fbed757d`: exec failure still surfaces as
 > `ProcessError::ExecFailed`; only the unreachable tail after `execve` changed, so the
@@ -35,6 +35,8 @@ Last updated: 2026-12-22
 >
 > Re-checked 2026-12-22 for #590: no audited guard changed; `atomic_file` carries
 > its own round-trip, leftover-cleanup, and owner-only tests.
+>
+> Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
 
 All tests referenced below are in the module's own `#[cfg(test)]` block unless
 otherwise noted. Totals cover the seven modules listed below; the mount-remount seccomp filter

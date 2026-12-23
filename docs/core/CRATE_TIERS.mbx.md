@@ -35,7 +35,7 @@ This document classifies every crate in the minibox workspace by support tier,
 defines ownership, and sets the stabilization policy that governs adding new
 crates and wiring new adapter suites.
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 > Verified 2026-12-12 against `fbed757d`/`d53dc45a` and the `minibox-decision` equality derive:
 > no crate moves tiers — the `minibox`/`miniboxd` fixes are internal and the derive is additive.
@@ -45,6 +45,8 @@ Last updated: 2026-12-22
 >
 > Re-checked 2026-12-22 for #590: no crate moves tiers; `atomic_file` is a module
 > within `minibox-core`.
+>
+> Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
 
 See also: `docs/core/SUPPORT_TIERS.mbx.md` (support commitment level — Tier 1 Production /
 Tier 2 Experimental / Tier 3 Stub — SLA, CI coverage, breaking-change policy).

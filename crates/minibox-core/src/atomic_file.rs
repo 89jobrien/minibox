@@ -1,8 +1,9 @@
 //! Crash-durable atomic file replacement.
 
 use anyhow::{Context, Result};
+use std::fs::{File, OpenOptions};
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// Atomically replace `path` with `contents`, durably.
 ///
@@ -24,20 +25,51 @@ pub fn write_atomic(path: &Path, contents: &[u8]) -> Result<()> {
         .filter(|parent| !parent.as_os_str().is_empty())
         .map_or_else(|| Path::new("."), |parent| parent);
 
-    let mut temporary = tempfile::NamedTempFile::new_in(parent)
+    let temporary = temporary_path(parent);
+    let result = write_and_replace(&temporary, path, parent, contents);
+    if result.is_err() {
+        // Best effort: the write already failed, so a stale temporary file is
+        // only litter. If removal fails there is nothing further to do.
+        let _ = std::fs::remove_file(&temporary);
+    }
+    result
+}
+
+/// A unique sibling of `path` so the final rename stays on one filesystem.
+fn temporary_path(parent: &Path) -> PathBuf {
+    parent.join(format!(
+        ".minibox-atomic-{}-{}.tmp",
+        std::process::id(),
+        uuid::Uuid::new_v4()
+    ))
+}
+
+fn write_and_replace(temporary: &Path, path: &Path, parent: &Path, contents: &[u8]) -> Result<()> {
+    let mut file = create_private_file(temporary)
         .with_context(|| format!("create temporary file in {}", parent.display()))?;
-    temporary
-        .write_all(contents)
+    file.write_all(contents)
         .with_context(|| format!("write temporary file for {}", path.display()))?;
-    temporary
-        .as_file()
-        .sync_all()
+    file.sync_all()
         .with_context(|| format!("fsync temporary file for {}", path.display()))?;
-    temporary
-        .persist(path)
-        .map_err(|error| error.error)
-        .with_context(|| format!("persist {}", path.display()))?;
+    drop(file);
+    std::fs::rename(temporary, path).with_context(|| format!("persist {}", path.display()))?;
     sync_directory(parent)
+}
+
+#[cfg(unix)]
+fn create_private_file(path: &Path) -> std::io::Result<File> {
+    use std::os::unix::fs::OpenOptionsExt;
+
+    OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(path)
+}
+
+#[cfg(not(unix))]
+fn create_private_file(path: &Path) -> std::io::Result<File> {
+    OpenOptions::new().write(true).create_new(true).open(path)
 }
 
 /// `fsync` a directory so a rename inside it survives a crash.

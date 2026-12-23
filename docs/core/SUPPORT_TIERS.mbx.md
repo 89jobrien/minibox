@@ -25,7 +25,7 @@ generated: 2026-09-16
 
 Formal support-tier definitions for minibox crates and adapters.
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 > Verified 2026-12-12 against `fbed757d`/`d53dc45a`: support tiers are unchanged — the
 > `execve` error-path refactor and the vsock listener doc fix do not affect platform support.
@@ -34,6 +34,8 @@ Last updated: 2026-12-22
 > allocation is now derived from the enclosing namespace rather than assumed.
 >
 > Re-checked 2026-12-22 for #590: no support-tier change.
+>
+> Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
 
 See also: `docs/core/STABILITY_CHECKLIST.mbx.md` (mandatory gate list), `docs/core/FEATURE_MATRIX.mbx.md`
 (per-adapter capability breakdown), `docs/core/CRATE_TIERS.mbx.md` (architectural layer

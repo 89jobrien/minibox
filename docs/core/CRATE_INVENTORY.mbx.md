@@ -36,6 +36,8 @@ generated: 2026-09-16
 >
 > Re-checked 2026-12-22 for #590: `minibox-core` gained the `atomic_file` module
 > (crash-durable atomic writes).
+>
+> Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
 
 ## Summary
 

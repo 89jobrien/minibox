@@ -39,6 +39,8 @@ generated: 2026-09-16
 >
 > Re-checked 2026-12-22 for #590: state, trace, and lease writes now use the durable
 > `minibox-core::atomic_file` helper; no user-facing change.
+>
+> Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
 
 A container runtime written in Rust. Daemon/CLI split, OCI image pulling, Linux namespace
 isolation, cgroups v2 resource limits, and overlay filesystem support. Hexagonal architecture

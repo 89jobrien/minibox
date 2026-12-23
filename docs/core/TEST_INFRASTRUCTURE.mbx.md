@@ -39,6 +39,8 @@ generated: 2026-09-16
 > or workflow change.
 > Re-checked 2026-12-22 for #590: added four inline `atomic_file` tests in
 > `minibox-core`; no suite or workflow change.
+>
+> Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
 
 > Generated 2026-04-27 from automated codebase analysis.
 > Updated 2026-05-07: macOS nextest cross-platform count updated (506, was ~760).

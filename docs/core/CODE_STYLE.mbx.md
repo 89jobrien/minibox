@@ -37,6 +37,8 @@ generated: 2026-09-16
 >
 > Re-checked 2026-12-22 for #590: hand-rolled temp-file + rename writes were replaced
 > by `minibox-core::atomic_file`; no style rule changes.
+>
+> Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
 
 Minibox is a Rust 2024 container runtime. This document records the patterns observed throughout
 the codebase — follow them when adding or modifying code.
