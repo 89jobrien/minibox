@@ -452,8 +452,9 @@ impl DaemonState {
     ///
     /// When a [`StateRepository`] was injected via [`with_repository`], all
     /// writes go through `save_containers` on that port.  Otherwise the
-    /// default file-based path is used: serialise to pretty-printed JSON,
-    /// write to a `.json.tmp` sibling, then atomically rename.  Failures are
+    /// default file-based path is used: serialise to pretty-printed JSON and
+    /// hand it to `write_atomic` (unique 0600 temp file, fsync, rename, then
+    /// directory fsync).  Failures are
     /// logged as warnings but do not propagate — state writes are best-effort
     /// and must not crash the daemon.
     async fn save_to_disk(&self) {
@@ -479,8 +480,9 @@ impl DaemonState {
         // and rootfs paths that should not be world-readable.
         if let Err(e) = minibox_core::atomic_file::write_atomic(&self.state_file, json.as_bytes()) {
             warn!(
-                "failed to persist state file {}: {e:#}",
-                self.state_file.display()
+                path = %self.state_file.display(),
+                error = %format!("{e:#}"),
+                "state: persist failed"
             );
         }
     }

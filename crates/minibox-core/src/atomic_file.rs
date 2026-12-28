@@ -12,13 +12,20 @@ use std::path::{Path, PathBuf};
 /// A crash or power loss therefore leaves either the previous file or the
 /// complete new file at `path`, never a truncated one.
 ///
-/// The temporary file is created owner-only (`0600` on Unix), matching the
-/// daemon state files that contain PIDs and rootfs paths.
+/// The resulting file is always owner-only (`0600` on Unix), regardless of the
+/// mode of any file it replaces, matching the daemon state files that contain
+/// PIDs and rootfs paths.
+///
+/// The temporary file lives in the destination's parent directory and is named
+/// `.minibox-atomic-{pid}-{uuid}.tmp`. A crash between create and rename leaks
+/// that file; nothing sweeps them, so they are harmless but never reclaimed.
 ///
 /// # Errors
 ///
 /// Returns an error when the temporary file cannot be created or written, when
-/// the rename fails, or when a required `fsync` fails.
+/// the rename fails, or when a required `fsync` fails. The final directory
+/// `fsync` runs after the rename, so an error from it means `path` already holds
+/// the new contents but the rename may not survive a crash.
 pub fn write_atomic(path: &Path, contents: &[u8]) -> Result<()> {
     let parent = path
         .parent()
@@ -27,15 +34,20 @@ pub fn write_atomic(path: &Path, contents: &[u8]) -> Result<()> {
 
     let temporary = temporary_path(parent);
     let result = write_and_replace(&temporary, path, parent, contents);
-    if result.is_err() {
-        // Best effort: the write already failed, so a stale temporary file is
-        // only litter. If removal fails there is nothing further to do.
-        let _ = std::fs::remove_file(&temporary);
+    if result.is_err()
+        && let Err(error) = std::fs::remove_file(&temporary)
+        && error.kind() != std::io::ErrorKind::NotFound
+    {
+        tracing::warn!(
+            path = %temporary.display(),
+            error = %error,
+            "atomic_file: temporary file cleanup failed"
+        );
     }
     result
 }
 
-/// A unique sibling of `path` so the final rename stays on one filesystem.
+/// A unique file in `parent` so the final rename stays on one filesystem.
 fn temporary_path(parent: &Path) -> PathBuf {
     parent.join(format!(
         ".minibox-atomic-{}-{}.tmp",
@@ -74,16 +86,28 @@ fn create_private_file(path: &Path) -> std::io::Result<File> {
 
 /// `fsync` a directory so a rename inside it survives a crash.
 ///
-/// macOS rejects `fsync` on a directory with `EINVAL`; there the rename is as
-/// durable as the filesystem offers and the error is not actionable.
+/// Non-Unix platforms cannot open a directory for `fsync` (Windows returns
+/// access-denied), so this is a no-op there. On macOS a filesystem may reject
+/// directory `fsync` with `EINVAL`; that single case is tolerated because the
+/// rename is then as durable as the filesystem offers.
+#[cfg(unix)]
 fn sync_directory(parent: &Path) -> Result<()> {
     let directory = std::fs::File::open(parent)
         .with_context(|| format!("open directory {} for fsync", parent.display()))?;
     match directory.sync_all() {
         Ok(()) => Ok(()),
-        Err(error) if error.kind() == std::io::ErrorKind::InvalidInput => Ok(()),
+        Err(error)
+            if cfg!(target_os = "macos") && error.kind() == std::io::ErrorKind::InvalidInput =>
+        {
+            Ok(())
+        }
         Err(error) => Err(error).with_context(|| format!("fsync directory {}", parent.display())),
     }
+}
+
+#[cfg(not(unix))]
+fn sync_directory(_parent: &Path) -> Result<()> {
+    Ok(())
 }
 
 #[cfg(test)]
@@ -141,5 +165,71 @@ mod tests {
             .mode()
             & 0o777;
         assert_eq!(mode, 0o600, "state files must stay owner-only");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn overwriting_a_world_readable_file_tightens_it_to_owner_only() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::TempDir::new().expect("tempdir");
+        let path = dir.path().join("state.json");
+        std::fs::write(&path, b"old").expect("seed");
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).expect("chmod");
+
+        write_atomic(&path, b"new").expect("write");
+
+        let mode = std::fs::metadata(&path)
+            .expect("metadata")
+            .permissions()
+            .mode()
+            & 0o777;
+        assert_eq!(mode, 0o600);
+    }
+
+    #[test]
+    fn failure_leaves_old_content_and_no_temporary_files() {
+        let dir = tempfile::TempDir::new().expect("tempdir");
+        // A directory at the target makes the final rename fail after the
+        // temporary file was written, exercising the cleanup path.
+        let path = dir.path().join("target");
+        std::fs::create_dir(&path).expect("mkdir");
+        std::fs::write(path.join("keep"), b"old").expect("seed");
+
+        let result = write_atomic(&path, b"new");
+
+        assert!(result.is_err(), "rename over a directory must fail");
+        assert_eq!(std::fs::read(path.join("keep")).expect("read"), b"old");
+        let leftovers: Vec<_> = std::fs::read_dir(dir.path())
+            .expect("read_dir")
+            .map(|entry| entry.expect("entry").file_name())
+            .filter(|name| name != "target")
+            .collect();
+        assert!(leftovers.is_empty(), "temporary file leaked: {leftovers:?}");
+    }
+
+    #[test]
+    fn concurrent_writers_leave_one_complete_value() {
+        let dir = tempfile::TempDir::new().expect("tempdir");
+        let path = std::sync::Arc::new(dir.path().join("state.json"));
+
+        let handles: Vec<_> = (0..8)
+            .map(|n| {
+                let path = std::sync::Arc::clone(&path);
+                std::thread::spawn(move || {
+                    write_atomic(&path, format!("value-{n}").as_bytes()).expect("write");
+                })
+            })
+            .collect();
+        for handle in handles {
+            handle.join().expect("join");
+        }
+
+        let content = String::from_utf8(std::fs::read(&*path).expect("read")).expect("utf8");
+        assert!(
+            content.starts_with("value-"),
+            "unexpected content {content}"
+        );
+        assert_eq!(std::fs::read_dir(dir.path()).expect("read_dir").count(), 1);
     }
 }
