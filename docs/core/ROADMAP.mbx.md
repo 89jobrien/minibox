@@ -1,5 +1,10 @@
 ---
-source_sha: f5481a9482fbb04690db6b7a52ee8eca9c5fe5e9
+title: mbx-ROADMAP
+doctype: ROADMAP
+project: mbx
+status: active
+created: 2026-06-13
+updated: 2026-12-01
 sources:
   - crates/minibox/src/daemon/handler
   - crates/minibox/src/adapters/network/bridge.rs
@@ -7,7 +12,6 @@ sources:
   - crates/minibox-core/src/image/dockerfile.rs
   - crates/minibox/src/adapters/docker_desktop.rs
   - Justfile
-  - xtask/src/main.rs
   - crates/minibox/src/daemon/telemetry
   - crates/mcp
   - crates/macbox/src/vz
@@ -20,14 +24,15 @@ generated: 2026-09-16
 
 # Minibox Roadmap
 
-Last updated: 2026-09-29
+Last updated: 2026-12-11
 
 ## Engineering Priorities
 
 ### P0 -- Stability Gates
 
-- **Handler coverage >= 80%**: met at **92.41% (207/224 functions)**. Continue adding error-path
-  tests when handler behavior changes.
+- **Handler coverage >= 80%**: met. The last recorded baseline was 92.41% (207/224 functions);
+  `cargo xtask coverage-check` (wired into `nightly.yml`) is the live measurement. Continue
+  adding error-path tests when handler behavior changes.
 - **Auth policy gate**: implemented. `ContainerPolicy` and optional manifest-level
   `ExecutionPolicy` are enforced by the run handler.
 
@@ -75,8 +80,10 @@ Last updated: 2026-09-29
 - **Observability**: OTLP tracing export and the Prometheus metrics endpoint are implemented
   behind their feature flags.
 - **MCP server**: `minibox-mcp` provides the policy-gated stdio control surface.
-- **VZ adapter restored**: source is present behind the `vz` feature, but remains blocked by
-  `VZLinuxBootLoader` failure on current macOS.
+- **VZ adapter restored**: source is present behind the `vz` feature and boots a guest on
+  macOS 26.x through `VZEFIBootLoader` from an ESP built by `cargo xtask build-vm-image`.
+  Full agent traffic over vsock and the isolation suite remain unverified, so VZ stays
+  experimental.
 
 ### P2 -- Feature Gaps
 
@@ -86,6 +93,11 @@ Last updated: 2026-09-29
   adapter. GKE, Colima, and macOS adapters return errors.
 - **Push/commit hardening**: native, GKE push, and Colima paths exist; cross-adapter live
   registry coverage remains limited.
+- **Build handler unit tests**: `handler/image.rs` carries a TODO where the incomplete
+  `build_handler_tests` module was removed; restore it once the missing mock types
+  (`InMemoryContainerStateAccess`, `InMemoryEventSink`) are available.
+- **VZ end-to-end**: EFI boot succeeds, but full agent traffic over vsock and the isolation
+  suite are not yet green.
 
 ### P3 -- Observability
 

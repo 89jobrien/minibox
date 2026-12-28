@@ -5,19 +5,17 @@ pipeline: minibox_testsuite
 # Run: crux run .crux/conformance.crux
 # Override report dir: crux run .crux/conformance.crux --input '{"artifact_dir":"artifacts/conformance"}'
 budget: { calls: 8 }
-
 steps:
-    - step: run_conformance
-      handler: shell::capture
-      args:
-          cmd: "cargo xtask test-conformance"
-      # ERR step if the suite fails — stops the pipeline here.
-      # shell::capture retains stdout/stderr in the trace for diagnosis.
-
-    - step: check_report
-      handler: shell::capture
-      args:
-          cmd: >-
+  - step: run_conformance
+    handler: shell::capture
+    args:
+      cmd: "cargo xtask test-conformance"
+  # ERR step if the suite fails — stops the pipeline here.
+  # shell::capture retains stdout/stderr in the trace for diagnosis.
+  - step: check_report
+    handler: shell::capture
+    args:
+      cmd: >-
               REPORT=artifacts/conformance/report.md;
               if [ -f "$REPORT" ]; then
                 echo "report_found";
@@ -25,16 +23,14 @@ steps:
                 echo "report_missing";
                 exit 1;
               fi
-      # ERR if the report file was not written — indicates xtask didn't produce output.
-
-    - step: post_summary
-      handler: shell::capture
-      args:
-          cmd: >-
+  # ERR if the report file was not written — indicates xtask didn't produce output.
+  - step: post_summary
+    handler: shell::capture
+    args:
+      cmd: >-
               REPORT=artifacts/conformance/report.md;
               echo "## Conformance Report";
               python3 -c "import sys; sys.stdout.write(open('$REPORT').read())"
-      # Mirrors the GHA `post summary` step. Output appears in the crux trace.
-
-    - step: summary
-      handler: ctrl::log
+  # Mirrors the GHA `post summary` step. Output appears in the crux trace.
+  - step: summary
+    handler: ctrl::log

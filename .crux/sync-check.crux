@@ -4,13 +4,11 @@ pipeline: minibox_sync_check
 #
 # Run: crux run .crux/sync-check.crux
 budget: { calls: 4 }
-
 steps:
   - step: fetch
     handler: shell::capture
     args:
       cmd: "git fetch origin --quiet 2>&1 || true"
-
   - step: resolve_upstream
     handler: shell::capture
     args:
