@@ -89,6 +89,7 @@ async fn handle_run_once(
             name: None,
             platform: None,
             cgroup_parent: None,
+            dind: false,
             priority: None,
             policy_override: None,
         },
@@ -258,7 +259,7 @@ async fn test_run_with_all_success_adapters() {
     .await;
 
     match response {
-        DaemonResponse::ContainerCreated { id } => {
+        DaemonResponse::ContainerCreated { id, .. } => {
             assert_ne!(id, "");
             assert_eq!(id.len(), 16);
 

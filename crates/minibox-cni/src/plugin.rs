@@ -228,12 +228,10 @@ impl PluginRequest {
             .map(ToString::to_string);
         let cni_path = env
             .get(ENV_CNI_PATH)
-            .map(|raw| std::env::split_paths(&raw).collect())
-            .unwrap_or_default();
+            .map_or_default(|raw| std::env::split_paths(&raw).collect());
         let cni_args = env
             .get(ENV_CNI_ARGS)
-            .map(|raw| parse_cni_args(&raw))
-            .unwrap_or_default();
+            .map_or_default(|raw| parse_cni_args(&raw));
         let container_id = required(env, ENV_CNI_CONTAINERID)?;
         let ifname = required(env, ENV_CNI_IFNAME)?;
         Ok(Self {

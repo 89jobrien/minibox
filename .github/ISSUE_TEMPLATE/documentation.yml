@@ -1,0 +1,26 @@
+name: Documentation
+description: Report a docs gap, inaccuracy, or improvement
+labels: ["docs"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is wrong, missing, or misleading in the docs?
+    validations:
+      required: true
+
+  - type: textarea
+    id: location
+    attributes:
+      label: Location
+      description: File path and section, or command/flag affected.
+      placeholder: "e.g. docs/core/ARCHITECTURE.mbx.md, or `mbx run --help`"
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected documentation
+      description: What should the docs say instead?

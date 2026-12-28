@@ -186,8 +186,7 @@ fn probe_cgroups_v2() -> bool {
 /// Typical controllers are `cpu`, `memory`, `io`, `pids`.
 fn probe_cgroup_controllers() -> Vec<String> {
     std::fs::read_to_string("/sys/fs/cgroup/cgroup.controllers")
-        .map(|s| s.split_whitespace().map(String::from).collect())
-        .unwrap_or_default()
+        .map_or_default(|s| s.split_whitespace().map(String::from).collect())
 }
 
 /// Check whether `/sys/fs/cgroup/cgroup.subtree_control` exists.
