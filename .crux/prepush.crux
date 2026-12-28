@@ -5,7 +5,6 @@ pipeline: minibox_prepush
 #
 # Run: crux run .crux/prepush.crux
 budget: { calls: 8 }
-
 steps:
   - step: release_build
     handler: shell::exec
@@ -25,7 +24,6 @@ steps:
     handler: shell::exec
     args:
       cmd: "cargo xtask test-conformance"
-
   - step: done
     handler: ctrl::log
     args:

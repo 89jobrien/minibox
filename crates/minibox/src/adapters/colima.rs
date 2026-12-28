@@ -347,24 +347,21 @@ impl ImageRegistry for ColimaRegistry {
 
         // Build LayerInfo list from the RootFS layer digest list.
         // Size is approximated as (total image size / layer count).
-        let layers = image_data
-            .root_fs
-            .as_ref()
-            .map(|fs| {
-                fs.layers
-                    .iter()
-                    .map(|layer_id| crate::domain::LayerInfo {
-                        digest: layer_id.clone(),
-                        size: image_data.size.unwrap_or(0) as u64 / fs.layers.len() as u64,
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
+        let layers = image_data.root_fs.as_ref().map_or_default(|fs| {
+            fs.layers
+                .iter()
+                .map(|layer_id| crate::domain::LayerInfo {
+                    digest: layer_id.clone(),
+                    size: image_data.size.unwrap_or(0) as u64 / fs.layers.len() as u64,
+                })
+                .collect()
+        });
 
         Ok(ImageMetadata {
             name: cache_name,
             tag,
             layers,
+            warnings: Vec::new(),
         })
     }
 
@@ -408,8 +405,7 @@ impl ImageRegistry for ColimaRegistry {
             .map_err(|e| anyhow!("Failed to parse exported image manifest: {e}"))?;
         let layer_paths = manifest
             .first()
-            .map(|entry| entry.layers.clone())
-            .unwrap_or_default()
+            .map_or_default(|entry| entry.layers.clone())
             .into_iter()
             .enumerate()
             .map(|(index, layer_tar_rel)| {
@@ -588,7 +584,7 @@ impl minibox_core::domain::RootfsSetup for ColimaFilesystem {
 
     /// Unmount the overlay and remove its VM-local directory inside the VM.
     ///
-    /// Uses the same [`overlay_base_dir`] mapping as `setup_rootfs`; addressing
+    /// Uses the same `overlay_base_dir` mapping as `setup_rootfs`; addressing
     /// the two differently would leave the mount behind and the directory
     /// behind it with it.
     ///

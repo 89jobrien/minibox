@@ -138,11 +138,12 @@ fn parse_workspace_version(content: &str) -> Option<String> {
 }
 
 fn parse_semver(v: &str) -> Result<(u64, u64, u64)> {
-    let parts: Vec<&str> = v.split('.').collect();
-    if parts.len() != 3 {
-        bail!("version {v:?} is not semver (expected X.Y.Z)");
+    let version = semver::Version::parse(v)
+        .with_context(|| format!("version {v:?} is not semver (expected X.Y.Z)"))?;
+    if !version.pre.is_empty() || !version.build.is_empty() {
+        bail!("version {v:?} is not a plain MAJOR.MINOR.PATCH release version");
     }
-    Ok((parts[0].parse()?, parts[1].parse()?, parts[2].parse()?))
+    Ok((version.major, version.minor, version.patch))
 }
 
 /// State file that records the date of the last minor bump.

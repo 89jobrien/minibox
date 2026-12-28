@@ -1,5 +1,4 @@
 ---
-source_sha: a72281f338bd3ea9b790b77145de108c97281f20
 sources:
   - crates/mbx
   - crates/miniboxd
@@ -95,8 +94,14 @@ sudo /usr/local/bin/mbx rmi alpine:latest
 log retrieval returns stored output and exits.
 
 Other command groups include `update`, `sandbox`, `snapshot`, `pipeline`, `upgrade`,
+`images`, `search`, `build`, `push`, `commit`, `capabilities`, `monitor`,
 `diagnose`, `doctor`, `manifest`, and `verify`. Use `mbx help <command>` for flags;
 `mbx rm --all` removes every stopped container.
+
+`mbx capabilities --json` prints the daemon's typed backend capability matrix;
+`mbx monitor` is a live 2-second-refresh status dashboard (distinct from the
+feature-gated `mbx tui`). `mbx completions` emits nushell completions and is hidden
+from `mbx --help`.
 
 **Environment-Specific Usage**
 
@@ -250,6 +255,6 @@ just bench-baseline                      # save results as the new per-env basel
 cargo xtask bench                        # underlying command (--check / --save-baseline / --env)
 ```
 
-> Results are written to `bench/results/` (gitignored). Tracked per-env baselines live at
-> `bench/baseline.{local,selfhosted,hosted}.json`; the nightly CI bench job produces the
-> canonical numbers.
+> Results are written to `bench/results/` (gitignored). No per-env baselines are currently
+> tracked in git; `just bench-check` has nothing to compare against until `just bench-baseline`
+> is run for the relevant `--env` and the baseline file is committed.

@@ -1,0 +1,70 @@
+rust:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/**"]
+ail:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/ail/**"]
+macbox:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/macbox/**"]
+mbx:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/mbx/**"]
+mcp:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/mcp/**"]
+minibox-bench:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/minibox-bench/**"]
+minibox-cni:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/minibox-cni/**"]
+minibox-core:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/minibox-core/**"]
+minibox-crux-plugin:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/minibox-crux-plugin/**"]
+minibox-decision:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/minibox-decision/**"]
+minibox-domain:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/minibox-domain/**"]
+minibox-macros:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/minibox-macros/**"]
+minibox-signpost:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/minibox-signpost/**"]
+minibox-testsuite:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/minibox-testsuite/**"]
+minibox-tui:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/minibox-tui/**"]
+minibox:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/minibox/**"]
+miniboxd:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/miniboxd/**"]
+smolbox:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/smolbox/**"]
+winbox:
+  - changed-files:
+      - any-glob-to-any-file: ["crates/winbox/**"]
+ci:
+  - changed-files:
+      - any-glob-to-any-file: [".github/workflows/**", ".github/actions/**"]
+docs:
+  - changed-files:
+      - any-glob-to-any-file: ["**/*.md"]
+deps:
+  - changed-files:
+      - any-glob-to-any-file:
+          ["Cargo.toml", "Cargo.lock", "crates/*/Cargo.toml"]
+tests:
+  - changed-files:
+      - any-glob-to-any-file: ["tests/**", "crates/*/tests/**"]

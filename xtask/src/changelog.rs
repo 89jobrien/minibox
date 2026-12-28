@@ -131,14 +131,7 @@ fn fragment_has_entries(fragment: &str) -> bool {
 }
 
 fn validate_version(version: &str) -> Result<()> {
-    let mut parts = version.split('.');
-    let valid = (0..3).all(|_| {
-        parts
-            .next()
-            .is_some_and(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
-    }) && parts.next().is_none();
-
-    if !valid {
+    if semver::Version::parse(version).is_err() {
         bail!("invalid release version `{version}`; expected MAJOR.MINOR.PATCH");
     }
     Ok(())

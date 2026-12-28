@@ -42,14 +42,13 @@
 //! Since mbx is a binary crate, these tests verify CLI behavior via
 //! `assert_cmd` and protocol types from minibox-core.
 
-use assert_cmd::Command;
+use assert_cmd::cargo::cargo_bin_cmd;
 use minibox_core::protocol::{DaemonRequest, DaemonResponse};
 use predicates::prelude::*;
 
 #[test]
 fn conformance_mbx_cli_no_args_shows_help() {
-    Command::cargo_bin("mbx")
-        .unwrap()
+    cargo_bin_cmd!("mbx")
         .assert()
         .failure()
         .stderr(predicate::str::contains("Usage"));
@@ -57,8 +56,7 @@ fn conformance_mbx_cli_no_args_shows_help() {
 
 #[test]
 fn conformance_mbx_cli_help_flag() {
-    Command::cargo_bin("mbx")
-        .unwrap()
+    cargo_bin_cmd!("mbx")
         .arg("--help")
         .assert()
         .success()
@@ -67,8 +65,7 @@ fn conformance_mbx_cli_help_flag() {
 
 #[test]
 fn conformance_mbx_cli_version_flag() {
-    Command::cargo_bin("mbx")
-        .unwrap()
+    cargo_bin_cmd!("mbx")
         .arg("--version")
         .assert()
         .success()
@@ -77,8 +74,7 @@ fn conformance_mbx_cli_version_flag() {
 
 #[test]
 fn conformance_mbx_cli_unknown_subcommand_fails() {
-    Command::cargo_bin("mbx")
-        .unwrap()
+    cargo_bin_cmd!("mbx")
         .arg("nonexistent-command")
         .assert()
         .failure();
