@@ -35,10 +35,10 @@ generated: 2026-09-16
 > Re-verified 2026-12-22 against `a1ebf424`: workspace layout list now includes
 > `minibox-decision` and `minibox-signpost`; no style rule changes.
 >
-> Re-checked 2026-12-22 for #590: hand-rolled temp-file + rename writes were replaced
-> by `minibox-core::atomic_file`; no style rule changes.
->
-> Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
+> Re-checked 2026-12-29 for #590: the daemon state, snapshot, and context-output writers now
+> use `minibox-core::atomic_file::write_atomic` (std `OpenOptions` + `rename`, no `tempfile`).
+> Hand-rolled temp-file + rename writes remain in `mbx/src/commands/upgrade.rs` and
+> `xtask/src/vm_image.rs`; new durable writes should use `write_atomic`. No style rule changes.
 
 Minibox is a Rust 2024 container runtime. This document records the patterns observed throughout
 the codebase — follow them when adding or modifying code.

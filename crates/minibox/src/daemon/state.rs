@@ -462,7 +462,7 @@ impl DaemonState {
 
         if let Some(repo) = &self.repository {
             if let Err(e) = repo.save_containers(&map) {
-                warn!(error = ?e, "state: repository save failed");
+                warn!(error = %format!("{e:#}"), "state: repository save failed");
             }
             return;
         }
@@ -470,7 +470,7 @@ impl DaemonState {
         let json = match serde_json::to_string_pretty(&*map) {
             Ok(j) => j,
             Err(e) => {
-                warn!("failed to serialise state: {}", e);
+                warn!(error = %e, "state: serialise failed");
                 return;
             }
         };
@@ -478,12 +478,25 @@ impl DaemonState {
 
         // SECURITY: the helper creates the file owner-only; state contains PIDs
         // and rootfs paths that should not be world-readable.
-        if let Err(e) = minibox_core::atomic_file::write_atomic(&self.state_file, json.as_bytes()) {
-            warn!(
-                path = %self.state_file.display(),
+        // The write fsyncs the file and directory, so run it off the async workers.
+        let path = self.state_file.clone();
+        let write_path = path.clone();
+        let result = tokio::task::spawn_blocking(move || {
+            minibox_core::atomic_file::write_atomic(&write_path, json.as_bytes())
+        })
+        .await;
+        match result {
+            Ok(Ok(())) => {}
+            Ok(Err(e)) => warn!(
+                path = %path.display(),
                 error = %format!("{e:#}"),
                 "state: persist failed"
-            );
+            ),
+            Err(e) => warn!(
+                path = %path.display(),
+                error = %e,
+                "state: persist task failed"
+            ),
         }
     }
 

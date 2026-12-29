@@ -1132,7 +1132,7 @@ mod tests {
                     .expect("context entry should be readable")
                     .file_name()
                     .to_string_lossy()
-                    .contains(".tmp"))
+                    .ends_with(".tmp"))
         );
     }
 
