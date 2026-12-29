@@ -40,23 +40,28 @@ fn move_back_parent() -> PathBuf {
 
 /// Whether the test process can move back out of a test cgroup.
 ///
-/// cgroup v2's no-internal-process rule rejects the move with `EBUSY` when the
-/// parent already has child cgroups. Raw `cargo test` hits that; the
-/// `runner-leaf` harness (`cargo xtask test integration`) does not. Checking
-/// before the test moves itself keeps a skip from leaking the test cgroup.
+/// cgroup v2's no-internal-process rule rejects a process move with `EBUSY`
+/// when the target is a non-root cgroup whose `cgroup.subtree_control` enables
+/// controllers for its children. The root cgroup is exempt. Checking before the
+/// test moves itself keeps a skip from leaking the test cgroup.
 fn can_move_back(parent: &Path) -> bool {
-    let Ok(entries) = fs::read_dir(parent) else {
+    if parent == Path::new("/sys/fs/cgroup") {
+        return true;
+    }
+    let Ok(controllers) = fs::read_to_string(parent.join("cgroup.subtree_control")) else {
         return true;
     };
-    let childless = !entries.flatten().any(|entry| entry.path().is_dir());
-    if !childless {
+    let delegated = !controllers.trim().is_empty();
+    if delegated {
         eprintln!(
-            "skipping: {} has child cgroups, so cgroup v2 rejects moving the test process \
-             back out. Run under `cargo xtask test integration` (runner-leaf harness).",
-            parent.display()
+            "skipping: {} delegates controllers via cgroup.subtree_control ({}), so cgroup v2 \
+             rejects moving the test process back into it (EBUSY). Run `just test-integration` \
+             from a leaf cgroup, or point MINIBOX_CGROUP_ROOT at one.",
+            parent.display(),
+            controllers.trim()
         );
     }
-    childless
+    !delegated
 }
 
 // ---------------------------------------------------------------------------
