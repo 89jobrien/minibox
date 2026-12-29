@@ -36,6 +36,8 @@ generated: 2026-09-16
 >
 > Re-checked 2026-12-23 for #521: cgroup isolation tests now skip with a clear harness
 > requirement instead of a misleading EBUSY; no crate change.
+>
+> Re-checked 2026-12-29 for #632: a test-only change in `crates/minibox` (`native_adapter_isolation_tests.rs` now skips when `cgroup.subtree_control` would make a process move fail with EBUSY); no runtime, crate, or tier changes.
 
 ## Summary
 

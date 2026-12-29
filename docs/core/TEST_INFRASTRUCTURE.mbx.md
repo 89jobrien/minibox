@@ -58,6 +58,8 @@ generated: 2026-09-16
 > `mbx` CLI conformance resolves its binary with `cargo_bin_cmd!` so it runs under
 > nextest, and build-capability conformance is tracked in
 > `crates/minibox-testsuite/src/build_capability.rs`.
+>
+> Re-checked 2026-12-29 for #632: a test-only change in `crates/minibox` (`native_adapter_isolation_tests.rs` now skips when `cgroup.subtree_control` would make a process move fail with EBUSY); no runtime, crate, or tier changes.
 
 ## Test Counts
 

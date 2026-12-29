@@ -39,6 +39,8 @@ generated: 2026-09-16
 >
 > Re-checked 2026-12-23 for #521: cgroup isolation tests now skip with a clear harness
 > requirement instead of a misleading EBUSY; overview and platform table unchanged.
+>
+> Re-checked 2026-12-29 for #632: a test-only change in `crates/minibox` (`native_adapter_isolation_tests.rs` now skips when `cgroup.subtree_control` would make a process move fail with EBUSY); no runtime, crate, or tier changes.
 
 A container runtime written in Rust. Daemon/CLI split, OCI image pulling, Linux namespace
 isolation, cgroups v2 resource limits, and overlay filesystem support. Hexagonal architecture
