@@ -17,7 +17,7 @@ Gates and review prompts for adding new Core or Platform crates, or promoting an
 crate. See `docs/core/SUPPORT_TIERS.mbx.md` for the full support-tier definitions and promotion
 criteria.
 
-Last updated: 2026-12-23
+Last updated: 2026-12-29
 
 > Verified 2026-12-12 against `45151623`: `ci.yml` now checks out with `fetch-depth: 0` so the
 > docs-staleness gate runs on full history, and the stale-name audit exempts
@@ -28,6 +28,8 @@ Last updated: 2026-12-23
 >
 > Re-checked 2026-12-22 for #116: CI now compiles Linux-only test targets on ubuntu and enforces
 > an 80% handler-function coverage gate; stability gate definitions unchanged.
+>
+> Re-checked 2026-12-29 for #629: the CI workflow compiles all test targets with `--all-features`, and the nightly coverage job installs `cargo-nextest` with `cargo-llvm-cov`; gate semantics are unchanged.
 
 ---
 

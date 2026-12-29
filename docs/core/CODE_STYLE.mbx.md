@@ -34,6 +34,8 @@ generated: 2026-09-16
 >
 > Re-verified 2026-12-22 against `a1ebf424`: workspace layout list now includes
 > `minibox-decision` and `minibox-signpost`; no style rule changes.
+>
+> Re-checked 2026-12-29 for #629: a test-only change in `crates/miniboxd` (an unused `mut` removed from `sandbox_concurrent_runs_isolated`); no runtime, crate, or tier changes.
 
 Minibox is a Rust 2024 container runtime. This document records the patterns observed throughout
 the codebase — follow them when adding or modifying code.

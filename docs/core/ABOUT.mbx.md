@@ -36,6 +36,8 @@ generated: 2026-09-16
 > Re-verified 2026-12-22 against `a1ebf424`: recent work (commit-path volume masking,
 > post-spawn run cleanup, UID-range derivation from the enclosing user namespace) is
 > internal; the overview and platform table are unchanged.
+>
+> Re-checked 2026-12-29 for #629: a test-only change in `crates/miniboxd` (an unused `mut` removed from `sandbox_concurrent_runs_isolated`); no runtime, crate, or tier changes.
 
 A container runtime written in Rust. Daemon/CLI split, OCI image pulling, Linux namespace
 isolation, cgroups v2 resource limits, and overlay filesystem support. Hexagonal architecture

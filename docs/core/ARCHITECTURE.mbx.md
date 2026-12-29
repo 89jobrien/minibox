@@ -57,6 +57,8 @@ generated: 2026-09-16
 > added an enforced domain -> core -> runtime dependency direction.
 > Updated 2026-11-06: vz adapter moved to experimental — booted end-to-end via a
 > pinned EFI disk image (see `docs/designs/2026-10-22-vz-efi-boot-design.md`).
+>
+> Re-checked 2026-12-29 for #629: a test-only change in `crates/miniboxd` (an unused `mut` removed from `sandbox_concurrent_runs_isolated`); no runtime, crate, or tier changes.
 
 ## Workspace Overview
 

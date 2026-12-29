@@ -56,6 +56,10 @@ generated: 2026-09-16
 > `mbx` CLI conformance resolves its binary with `cargo_bin_cmd!` so it runs under
 > nextest, and build-capability conformance is tracked in
 > `crates/minibox-testsuite/src/build_capability.rs`.
+>
+> Re-checked 2026-12-29 for #629: a test-only change in `crates/miniboxd` (an unused `mut` removed from `sandbox_concurrent_runs_isolated`); no runtime, crate, or tier changes.
+>
+> Re-checked 2026-12-29 for #629: CI now compiles test targets with `--all-features`, and the nightly coverage job installs `cargo-nextest` alongside `cargo-llvm-cov`.
 
 ## Test Counts
 

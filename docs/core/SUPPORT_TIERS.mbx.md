@@ -25,7 +25,7 @@ generated: 2026-09-16
 
 Formal support-tier definitions for minibox crates and adapters.
 
-Last updated: 2026-12-22
+Last updated: 2026-12-29
 
 > Verified 2026-12-12 against `fbed757d`/`d53dc45a`: support tiers are unchanged — the
 > `execve` error-path refactor and the vsock listener doc fix do not affect platform support.
@@ -44,6 +44,8 @@ classification — Core/Platform/Experimental/Internal/External).
 > or Experimental-tier by support level while being Platform-tier architecturally (e.g. `macbox`
 > adapters). When in doubt, CRATE_TIERS answers "where does this code live?"; this document
 > answers "what guarantees does it carry?"
+>
+> Re-checked 2026-12-29 for #629: a test-only change in `crates/miniboxd` (an unused `mut` removed from `sandbox_concurrent_runs_isolated`); no runtime, crate, or tier changes.
 
 ---
 
