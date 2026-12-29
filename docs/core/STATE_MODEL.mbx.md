@@ -16,11 +16,9 @@ How minibox tracks container state across daemon restarts.
 
 Last updated: 2026-12-29
 
-> Re-checked 2026-12-23 for #590: both `JsonFileRepository::save_containers` and the
-> debounced snapshot writer now call `minibox_core::atomic_file::write_atomic` instead of
-> an inline temp-file write + rename, so persisted state gets owner-only (0600) creation,
-> `sync_all` before rename, and a parent-directory fsync; the file format and save points
-> are unchanged.
+> Updated 2026-12-29 for #590: both `JsonFileRepository::save_containers` and the
+> debounced snapshot writer call `minibox_core::atomic_file::write_atomic` (see Atomic
+> Write Protocol); the file format and save points are unchanged.
 
 ---
 
@@ -58,10 +56,22 @@ readers never see a partial write.
 
 ## Atomic Write Protocol
 
+Persistence goes through `minibox_core::atomic_file::write_atomic`:
+
 1. Serialise container map to pretty-printed JSON.
-2. Write to `state.json.tmp` (sibling file).
-3. Set permissions to `0o600` (owner-only, POSIX only).
-4. `rename(state.json.tmp, state.json)` — atomic on POSIX filesystems.
+2. Create a uniquely named sibling temp file
+   (`.minibox-atomic-{pid}-{uuid}.tmp`) with `create_new` and mode `0o600`
+   (owner-only, POSIX only), so the contents are never readable by others.
+3. Write the JSON and `fsync` the temp file.
+4. `rename(temp, state.json)` — atomic on POSIX filesystems.
+5. `fsync` the parent directory so the rename survives a crash (tolerated as
+   a no-op where the filesystem rejects directory `fsync`; skipped on
+   non-Unix).
+
+A crash leaves either the previous `state.json` or the complete new one, never
+a truncated file. If a step fails, the temp file is removed (best effort, with
+a `warn!` if cleanup itself fails). A crash between steps 2 and 4 can leak a
+`.minibox-atomic-*.tmp` file; nothing sweeps these.
 
 Failures at any step are logged as warnings but do not crash the daemon.
 State writes are best-effort.
