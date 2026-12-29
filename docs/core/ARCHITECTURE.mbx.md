@@ -59,6 +59,8 @@ generated: 2026-09-16
 > pinned EFI disk image (see `docs/designs/2026-10-22-vz-efi-boot-design.md`).
 >
 > Re-checked 2026-12-29 for #629: a test-only change in `crates/miniboxd` (an unused `mut` removed from `sandbox_concurrent_runs_isolated`); no runtime, crate, or tier changes.
+>
+> Re-checked 2026-12-29 for #629: the all-targets build exposed a stale `ContainerSpawnConfig` initializer in the `crates/minibox-bench` `linux_spawn` bench (added `uid_range_mode`), and `crates/minibox` `legacy_glob_matches_at` was collapsed into one boolean expression for clippy; no behavior, crate, or tier changes.
 
 ## Workspace Overview
 
