@@ -9,6 +9,32 @@ use std::{
     path::{Path, PathBuf},
 };
 
+/// Environment variables git sets for hooks that redirect every nested git
+/// invocation to the hooking repository.
+pub const GIT_REPO_ENV: [&str; 6] = [
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_COMMON_DIR",
+    "GIT_PREFIX",
+    "GIT_OBJECT_DIRECTORY",
+];
+
+/// Builds a `git` command that ignores any repository selected by the caller's
+/// environment.
+///
+/// Under a git hook (pre-commit, pre-push) git exports `GIT_DIR`,
+/// `GIT_INDEX_FILE` and friends, which override `-C` and `current_dir`. Without
+/// clearing them, a fixture `git init`/`git add` in a temp directory mutates the
+/// real repository's index, and `git ls-files` lists the wrong repository.
+pub fn git_command() -> std::process::Command {
+    let mut command = std::process::Command::new("git");
+    for name in GIT_REPO_ENV {
+        command.env_remove(name);
+    }
+    command
+}
+
 /// A concrete Cargo build profile, i.e. a `debug` or `release` output directory.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Profile {

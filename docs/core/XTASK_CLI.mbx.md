@@ -4,7 +4,7 @@ doctype: XTASK_CLI
 project: mbx
 status: active
 created: 2026-07-25
-updated: 2026-11-06
+updated: 2026-12-29
 sources:
   - xtask/src/main.rs
   - xtask/schema/cli.schema.json
@@ -20,7 +20,7 @@ generated: 2026-09-16
 
 # xtask CLI Reference
 
-Last updated: 2026-12-11
+Last updated: 2026-12-29
 
 Full command surface of `cargo xtask`, rendered from `xtask/schema/cli.schema.json`
 (the machine-readable source of truth — regenerate this doc by hand alongside the
