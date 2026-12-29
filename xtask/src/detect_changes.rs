@@ -164,7 +164,14 @@ pub fn detect_changes(root: &Path, base_ref: &str) -> Result<ChangeSet> {
         format!("origin/{base_ref}")
     };
     let range = format!("{resolved}...HEAD");
-    let output = cmd!(sh, "git diff --name-only {range}").read()?;
+    // `root` may differ from the repository a surrounding git hook exports via
+    // GIT_DIR, so diff the repository at `root` instead.
+    let output = crate::utils::GIT_REPO_ENV
+        .iter()
+        .fold(cmd!(sh, "git diff --name-only {range}"), |cmd, name| {
+            cmd.env_remove(name)
+        })
+        .read()?;
 
     let mut cs = ChangeSet::default();
     for line in output.lines() {
@@ -477,14 +484,13 @@ mod tests {
 
     #[test]
     fn detect_changes_with_real_git() {
-        use std::process::Command;
         use tempfile::TempDir;
 
         let dir = TempDir::new().expect("tempdir");
         let root = dir.path();
 
         let git = |args: &[&str]| {
-            let output = Command::new("git")
+            let output = crate::utils::git_command()
                 .args(args)
                 .current_dir(root)
                 .env("GIT_CONFIG_GLOBAL", "/dev/null")

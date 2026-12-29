@@ -1277,9 +1277,15 @@ mod tests {
         let dir = tempfile::tempdir().expect("temp dir");
         let root = dir.path();
         let sh = Shell::new().expect("shell");
+        // A surrounding git hook exports GIT_DIR / GIT_INDEX_FILE / GIT_WORK_TREE
+        // for the real repository; pin them to the fixture so the code under test
+        // sees the fixture instead.
+        sh.set_var("GIT_DIR", root.join(".git"));
+        sh.set_var("GIT_WORK_TREE", root);
+        sh.set_var("GIT_INDEX_FILE", root.join(".git/index"));
 
         let git = |args: &str| {
-            let out = std::process::Command::new("git")
+            let out = crate::utils::git_command()
                 .args(args.split_whitespace())
                 .current_dir(root)
                 .output()
