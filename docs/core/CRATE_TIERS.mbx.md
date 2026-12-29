@@ -47,6 +47,8 @@ Last updated: 2026-12-29
 > within `minibox-core`.
 >
 > Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
+>
+> Re-checked 2026-12-29 for #630 review: No crate changes tier: the #630 review moved daemon state and trace writes into `spawn_blocking` inside `minibox`.
 
 See also: `docs/core/SUPPORT_TIERS.mbx.md` (support commitment level — Tier 1 Production /
 Tier 2 Experimental / Tier 3 Stub — SLA, CI coverage, breaking-change policy).

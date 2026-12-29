@@ -36,6 +36,8 @@ Last updated: 2026-12-29
 > Re-checked 2026-12-22 for #590: no support-tier change.
 >
 > Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
+>
+> Re-checked 2026-12-29 for #630 review: No tier changes: the #630 review only moved durable state and trace writes onto `spawn_blocking`.
 
 See also: `docs/core/STABILITY_CHECKLIST.mbx.md` (mandatory gate list), `docs/core/FEATURE_MATRIX.mbx.md`
 (per-adapter capability breakdown), `docs/core/CRATE_TIERS.mbx.md` (architectural layer

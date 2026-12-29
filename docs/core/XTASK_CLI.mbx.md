@@ -25,6 +25,9 @@ Last updated: 2026-12-29
 > Re-checked 2026-12-29 for #590: `context/output.rs`'s `atomic_write` now delegates to
 > `minibox_core::atomic_file::write_atomic` instead of `tempfile::NamedTempFile`; CLI
 > subcommands and output files are unchanged, only the durability and cleanup path differs.
+> Leftover-temp detection in `context/output.rs` now matches the `.tmp` suffix
+> (`ends_with`) rather than any name containing `.tmp`, so files such as `a.tmp.json`
+> are no longer misclassified as stale temp files.
 
 Full command surface of `cargo xtask`, rendered from `xtask/schema/cli.schema.json`
 (the machine-readable source of truth — regenerate this doc by hand alongside the

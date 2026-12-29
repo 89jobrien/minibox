@@ -41,6 +41,8 @@ generated: 2026-09-16
 > `minibox-core`; no suite or workflow change.
 >
 > Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
+>
+> Re-checked 2026-12-29 for #630 review: The atomic-write conformance test in `daemon_conformance_boundaries.rs` now asserts the directory listing is exactly `["state.json"]`, proving no temp file is left behind.
 
 > Generated 2026-04-27 from automated codebase analysis.
 > Updated 2026-05-07: macOS nextest cross-platform count updated (506, was ~760).

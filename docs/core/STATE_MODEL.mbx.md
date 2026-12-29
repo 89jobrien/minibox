@@ -18,7 +18,9 @@ Last updated: 2026-12-29
 
 > Updated 2026-12-29 for #590: both `JsonFileRepository::save_containers` and the
 > debounced snapshot writer call `minibox_core::atomic_file::write_atomic` (see Atomic
-> Write Protocol); the file format and save points are unchanged.
+> Write Protocol); the file format and save points are unchanged. Per the #630 review,
+> `DaemonState::save_to_disk` and the pipeline trace store now run those writes in
+> `spawn_blocking` and log failures with structured fields.
 
 ---
 
@@ -31,8 +33,10 @@ shared data structure for all container metadata. It is held behind
 proceed concurrently while writes are exclusive.
 
 State is persisted to a JSON file after **every mutation** (add, remove, state
-transition, PID assignment). The file is written atomically via rename so
-readers never see a partial write.
+transition, PID assignment). The file is written through the crash-durable
+`write_atomic` protocol below (temp file, `fsync`, rename, directory `fsync`), so
+readers never see a partial write. The daemon runs this blocking I/O inside
+`tokio::task::spawn_blocking`, never directly on an async worker.
 
 ## What Survives a Restart
 

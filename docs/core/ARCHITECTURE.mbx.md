@@ -43,6 +43,8 @@ generated: 2026-09-16
 > crash-durable writes; dependency rings unchanged.
 >
 > Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
+>
+> Re-checked 2026-12-29 for #630 review: Daemon state and pipeline trace persistence call `write_atomic` from `spawn_blocking`, keeping blocking file I/O off the async runtime; dependency rings are unchanged.
 
 > Generated 2026-04-27 from automated codebase analysis.
 > Updated 2026-05-05: crate count, version, dep graph, default adapter, protocol counts.

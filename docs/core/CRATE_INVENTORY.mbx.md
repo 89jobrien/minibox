@@ -38,6 +38,8 @@ generated: 2026-09-16
 > (crash-durable atomic writes).
 >
 > Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
+>
+> Re-checked 2026-12-29 for #630 review: `minibox` daemon state and pipeline trace writes moved into `spawn_blocking`; crate membership and public surface are unchanged.
 
 ## Summary
 
