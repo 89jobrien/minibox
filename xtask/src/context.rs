@@ -978,7 +978,7 @@ pub fn all_adapters() -> Vec<AdapterInfo> { vec![AdapterInfo { name: "native", a
         )
         .expect("adapter registry should be written");
         for args in [vec!["init", "--quiet"], vec!["add", "--all"]] {
-            let status = std::process::Command::new("git")
+            let status = crate::utils::git_command()
                 .args(args)
                 .current_dir(root)
                 .status()

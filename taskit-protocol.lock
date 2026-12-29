@@ -30,7 +30,7 @@
     {
       "name": "xtask-test_linux",
       "path": "xtask/src/test_linux.rs",
-      "hash": "8f0b8820c00e1965558503f4c549a04ee7e3255a342205b785a143085e743c90"
+      "hash": "793cf878374460d18fc23d21cafd2b680412eb99b3934f85396b4c17ad90f2c4"
     },
     {
       "name": "xtask-checkpoint",
