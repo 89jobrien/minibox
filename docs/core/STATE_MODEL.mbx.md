@@ -4,7 +4,7 @@ doctype: STATE_MODEL
 project: mbx
 status: active
 created: 2026-04-19
-updated: 2026-11-06
+updated: 2026-12-29
 sources:
   - crates/minibox/src/daemon/state.rs
 generated: 2026-08-28
@@ -14,7 +14,7 @@ generated: 2026-08-28
 
 How minibox tracks container state across daemon restarts.
 
-Last updated: 2026-12-23
+Last updated: 2026-12-29
 
 > Re-checked 2026-12-23 for #590: both `JsonFileRepository::save_containers` and the
 > debounced snapshot writer now call `minibox_core::atomic_file::write_atomic` instead of

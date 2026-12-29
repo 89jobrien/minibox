@@ -410,7 +410,6 @@ mod tests {
     };
     use crate::context::manifest::ValidationProfile;
     use crate::context::model::{ProfileStatus, TestDeclarationKind};
-    use std::process::Command;
 
     #[test]
     fn source_inventory_retains_cfg_and_macro_declarations() {
@@ -464,7 +463,7 @@ crate::conformance_test! {
         )
         .expect("Rust inventory fixture should be written");
         for args in [vec!["init", "--quiet"], vec!["add", "--all"]] {
-            let status = Command::new("git")
+            let status = crate::utils::git_command()
                 .args(args)
                 .current_dir(root)
                 .status()
@@ -558,7 +557,7 @@ crate::conformance_test! {
         std::fs::write(root.join("sample/src/lib.rs"), "pub fn initial() {}\n")
             .expect("initial source should be written");
         for args in [vec!["init", "--quiet"], vec!["add", "--all"]] {
-            let status = Command::new("git")
+            let status = crate::utils::git_command()
                 .args(args)
                 .current_dir(root)
                 .status()

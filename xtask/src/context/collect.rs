@@ -114,7 +114,12 @@ pub(super) struct SystemCommandRunner;
 
 impl CommandRunner for SystemCommandRunner {
     fn run(&self, command: &CommandSpec) -> Result<CommandOutput> {
-        let output = Command::new(&command.program)
+        let mut process = if command.program == "git" {
+            crate::utils::git_command()
+        } else {
+            Command::new(&command.program)
+        };
+        let output = process
             .args(&command.args)
             .current_dir(&command.current_dir)
             .output()
@@ -143,7 +148,7 @@ impl RepositoryReader for SystemRepositoryReader {
     }
 
     fn tracked_files(&self, root: &Path) -> Result<Vec<RepositoryPath>> {
-        let output = Command::new("git")
+        let output = crate::utils::git_command()
             .args(["-C", &root.to_string_lossy(), "ls-files", "-z", "--"])
             .output()
             .with_context(|| format!("list tracked files in {}", root.display()))?;
@@ -1113,7 +1118,6 @@ fn observed_workspace_fact(value: Option<String>) -> Fact<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::process::Command;
 
     #[test]
     fn system_ports_preserve_status_and_tracked_paths() {
@@ -1130,7 +1134,7 @@ mod tests {
             vec!["init", "--quiet"],
             vec!["add", "--", "alpha.txt", "nested/data.txt"],
         ] {
-            let status = Command::new("git")
+            let status = crate::utils::git_command()
                 .args(args)
                 .current_dir(root)
                 .status()
@@ -1270,7 +1274,7 @@ rust-version.workspace = true
         }
 
         for args in [vec!["init", "--quiet"], vec!["add", "--all"]] {
-            let status = Command::new("git")
+            let status = crate::utils::git_command()
                 .args(args)
                 .current_dir(root)
                 .status()
@@ -1389,7 +1393,7 @@ build = "build.rs"
                 "metrics/target/generated.rs",
             ],
         ] {
-            let status = Command::new("git")
+            let status = crate::utils::git_command()
                 // The fixture stages a path under `metrics/target/`, which a
                 // developer or CI global `core.excludesFile` (commonly a bare
                 // `target/` rule) would ignore. Neutralise it so the fixture
@@ -1443,7 +1447,7 @@ build = "build.rs"
             .expect("ignore fixture should be written");
 
         let run_git = |current_dir: &Path, args: &[&str]| {
-            let status = Command::new("git")
+            let status = crate::utils::git_command()
                 .args(args)
                 .current_dir(current_dir)
                 .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -1471,7 +1475,7 @@ build = "build.rs"
             ],
         );
         for worktree in [&worktree_a, &worktree_b] {
-            let status = Command::new("git")
+            let status = crate::utils::git_command()
                 .args(["worktree", "add", "--quiet", "--detach"])
                 .arg(worktree)
                 .arg("HEAD")
@@ -1745,7 +1749,7 @@ edition = "2024"
             std::fs::write(root.join(path), contents).expect("fixture file should be written");
         }
         for args in [vec!["init", "--quiet"], vec!["add", "--all"]] {
-            let status = Command::new("git")
+            let status = crate::utils::git_command()
                 .args(args)
                 .current_dir(root)
                 .status()

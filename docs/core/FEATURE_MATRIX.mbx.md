@@ -4,7 +4,7 @@ doctype: FEATURE_MATRIX
 project: mbx
 status: active
 created: 2026-04-19
-updated: 2026-12-22
+updated: 2026-12-29
 sources:
   - crates/minibox/src/daemon/handler
   - crates/minibox/src/adapters/limiter.rs
@@ -42,7 +42,7 @@ generated: 2026-09-16
 
 Per-platform capability breakdown for minibox adapters.
 
-Last updated: 2026-12-23
+Last updated: 2026-12-29
 
 > Re-verified 2026-12-22 against `a1ebf424`: the Colima commit path now uses the in-VM
 > `nerdctl` committer (#520); adapter capability rows are unchanged.

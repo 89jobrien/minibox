@@ -4,7 +4,7 @@ doctype: XTASK_CLI
 project: mbx
 status: active
 created: 2026-07-25
-updated: 2026-11-06
+updated: 2026-12-29
 sources:
   - xtask/src/main.rs
   - xtask/schema/cli.schema.json
@@ -20,9 +20,9 @@ generated: 2026-09-16
 
 # xtask CLI Reference
 
-Last updated: 2026-12-23
+Last updated: 2026-12-29
 
-> Re-checked 2026-12-23 for #590: `context/output.rs`'s `atomic_write` now delegates to
+> Re-checked 2026-12-29 for #590: `context/output.rs`'s `atomic_write` now delegates to
 > `minibox_core::atomic_file::write_atomic` instead of `tempfile::NamedTempFile`; CLI
 > subcommands and output files are unchanged, only the durability and cleanup path differs.
 

@@ -4,7 +4,7 @@ doctype: TEST_INFRASTRUCTURE
 project: mbx
 status: active
 created: 2026-05-06
-updated: 2026-12-22
+updated: 2026-12-29
 sources:
   - crates/minibox
   - crates/minibox-core
