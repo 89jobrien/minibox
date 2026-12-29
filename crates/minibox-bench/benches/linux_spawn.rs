@@ -110,6 +110,7 @@ mod linux {
             skip_network_namespace: true,
             mounts: vec![],
             privileged: false,
+            uid_range_mode: minibox_core::domain::UidRangeMode::Exclusive,
             image_ref: None,
         };
 
