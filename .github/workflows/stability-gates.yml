@@ -111,8 +111,7 @@ jobs:
       - name: cargo xtask check-protocol-sites
         run: cargo xtask check-protocol-sites crates/miniboxd/src/main.rs --expected 4
 
-  # handler function coverage intentionally removed from this per-push gate --
-  # nightly.yml's `coverage-check` job already runs `cargo xtask coverage-check`
-  # on a schedule. Running the llvm-cov-instrumented pass on every push in
-  # addition to nightly was redundant CI spend; coverage trend doesn't need
-  # per-push granularity. Not a required status check on any ruleset.
+  # handler function coverage intentionally not run in this workflow --
+  # ci.yml's `Handler coverage gate` step and nightly.yml's `coverage-check`
+  # job both run `cargo xtask coverage-check` (each installs cargo-llvm-cov).
+  # Not a required status check on any ruleset.

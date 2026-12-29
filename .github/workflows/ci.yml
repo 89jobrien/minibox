@@ -38,6 +38,6 @@ jobs:
       - name: Run CI pipeline
         run: cargo xtask verify
       - name: Compile Linux-only test targets
-        run: cargo check --workspace --all-targets
+        run: cargo check --workspace --all-targets --all-features
       - name: Handler coverage gate
         run: cargo xtask coverage-check
