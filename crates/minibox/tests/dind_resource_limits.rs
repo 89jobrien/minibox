@@ -95,7 +95,7 @@ fn setup_handler_dependencies(temp_dir: &TempDir) -> Arc<HandlerDependencies> {
         image: ImageDeps {
             registry_router: Arc::new(HostnameRegistryRouter::new(
                 mock_registry.clone() as DynImageRegistry,
-                [],
+                Vec::<(String, DynImageRegistry)>::new(),
             )),
             image_loader: Arc::new(minibox::daemon::handler::NoopImageLoader),
             image_gc: Arc::new(NoopImageGc),
