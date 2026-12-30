@@ -198,7 +198,7 @@ intentionally not duplicated in this frozen pre-release snapshot.
 - `cargo xtask bump` — workspace version bump with auto-bump pre-commit hook
 - `cargo xtask test-conformance` — backend conformance report emission (Markdown + JSON)
 - `cargo xtask test-linux` — cross-compile Linux test suite into OCI image, load + run via minibox
-- `cargo xtask bench-vps` — VPS bench with optional `--commit`/`--push` (explicit opt-in)
+- `cargo xtask bench-vps` — VPS bench with optional `--commit`/`--push` (explicit opt-in; since removed from xtask)
 - VPS bench safety — `sshpass -f <tmpfile>` instead of `-p <password>` to prevent credential leak
 - Pre-push commit range resolver — hooks correctly identify the push range for new branches
 - Gitea primary CI + GitHub mirror — 5-job pipeline (unit → property → integration+e2e → bench)

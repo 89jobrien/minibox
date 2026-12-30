@@ -4,7 +4,7 @@ doctype: STATE_MODEL
 project: mbx
 status: active
 created: 2026-04-19
-updated: 2026-11-06
+updated: 2026-12-29
 sources:
   - crates/minibox/src/daemon/state.rs
 generated: 2026-08-28
@@ -14,7 +14,13 @@ generated: 2026-08-28
 
 How minibox tracks container state across daemon restarts.
 
-Last updated: 2026-12-11
+Last updated: 2026-12-29
+
+> Updated 2026-12-29 for #590: both `JsonFileRepository::save_containers` and the
+> debounced snapshot writer call `minibox_core::atomic_file::write_atomic` (see Atomic
+> Write Protocol); the file format and save points are unchanged. Per the #630 review,
+> `DaemonState::save_to_disk` and the pipeline trace store now run those writes in
+> `spawn_blocking` and log failures with structured fields.
 
 ---
 
@@ -27,8 +33,10 @@ shared data structure for all container metadata. It is held behind
 proceed concurrently while writes are exclusive.
 
 State is persisted to a JSON file after **every mutation** (add, remove, state
-transition, PID assignment). The file is written atomically via rename so
-readers never see a partial write.
+transition, PID assignment). The file is written through the crash-durable
+`write_atomic` protocol below (temp file, `fsync`, rename, directory `fsync`), so
+readers never see a partial write. The daemon runs this blocking I/O inside
+`tokio::task::spawn_blocking`, never directly on an async worker.
 
 ## What Survives a Restart
 
@@ -52,10 +60,22 @@ readers never see a partial write.
 
 ## Atomic Write Protocol
 
+Persistence goes through `minibox_core::atomic_file::write_atomic`:
+
 1. Serialise container map to pretty-printed JSON.
-2. Write to `state.json.tmp` (sibling file).
-3. Set permissions to `0o600` (owner-only, POSIX only).
-4. `rename(state.json.tmp, state.json)` — atomic on POSIX filesystems.
+2. Create a uniquely named sibling temp file
+   (`.minibox-atomic-{pid}-{uuid}.tmp`) with `create_new` and mode `0o600`
+   (owner-only, POSIX only), so the contents are never readable by others.
+3. Write the JSON and `fsync` the temp file.
+4. `rename(temp, state.json)` — atomic on POSIX filesystems.
+5. `fsync` the parent directory so the rename survives a crash (tolerated as
+   a no-op where the filesystem rejects directory `fsync`; skipped on
+   non-Unix).
+
+A crash leaves either the previous `state.json` or the complete new one, never
+a truncated file. If a step fails, the temp file is removed (best effort, with
+a `warn!` if cleanup itself fails). A crash between steps 2 and 4 can leak a
+`.minibox-atomic-*.tmp` file; nothing sweeps these.
 
 Failures at any step are logged as warnings but do not crash the daemon.
 State writes are best-effort.

@@ -15,7 +15,7 @@
     {
       "name": "minibox-core-trace",
       "path": "crates/minibox-core/src/trace.rs",
-      "hash": "f5b4bf3f43b4dabd2812ddeac6a2be3c519b0e9d088a1ed6cd2e0a0053b53858"
+      "hash": "bbf2b6ef5be0f6962fe3891144f3c00b7e581f87af5e4ef622aa53681803104b"
     },
     {
       "name": "minibox-core-typestate",
@@ -30,7 +30,7 @@
     {
       "name": "xtask-test_linux",
       "path": "xtask/src/test_linux.rs",
-      "hash": "757bff1b5cc88ddd23c781c39a259f4e5c134c8ada465567c119149194bedc5c"
+      "hash": "793cf878374460d18fc23d21cafd2b680412eb99b3934f85396b4c17ad90f2c4"
     },
     {
       "name": "xtask-checkpoint",

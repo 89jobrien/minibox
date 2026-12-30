@@ -4,7 +4,7 @@ doctype: ABOUT
 project: mbx
 status: active
 created: 2026-03-15
-updated: 2026-12-22
+updated: 2026-12-29
 sources:
   - Cargo.toml
   - crates/minibox-domain
@@ -36,6 +36,15 @@ generated: 2026-09-16
 > Re-verified 2026-12-22 against `a1ebf424`: recent work (commit-path volume masking,
 > post-spawn run cleanup, UID-range derivation from the enclosing user namespace) is
 > internal; the overview and platform table are unchanged.
+>
+> Re-checked 2026-12-22 for #590: state, trace, and lease writes now use the durable
+> `minibox-core::atomic_file` helper; no user-facing change.
+>
+> Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
+>
+> Re-checked 2026-12-29 for #630 review: Daemon state and trace writes no longer block async workers (`spawn_blocking`); no user-facing change.
+>
+> Re-checked 2026-12-29 for the image round-trip e2e suites: new `minibox` integration tests (`axum` added as a dev-dependency only) plus two adapter fixes, push now uploads the config blob and commit keeps layer mtimes on read-only files. Pushes now complete against registries that validate the manifest's config blob; no other user-facing change.
 
 A container runtime written in Rust. Daemon/CLI split, OCI image pulling, Linux namespace
 isolation, cgroups v2 resource limits, and overlay filesystem support. Hexagonal architecture

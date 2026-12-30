@@ -149,8 +149,9 @@ fn conformance_json_repo_missing_file_returns_empty() {
     );
 }
 
-/// conformance_json_repo_atomic_write: verify .json.tmp does NOT remain
-/// after save_containers completes (atomic rename succeeded).
+/// conformance_json_repo_atomic_write: verify no temporary file remains
+/// after save_containers completes (atomic rename succeeded). The directory
+/// must hold exactly `state.json`.
 #[test]
 fn conformance_json_repo_atomic_write() {
     let tmp = TempDir::new().expect("TempDir::new");
@@ -165,10 +166,20 @@ fn conformance_json_repo_atomic_write() {
 
     repo.save_containers(&data).expect("save_containers");
 
-    let tmp_path = state_path.with_extension("json.tmp");
-    assert!(
-        !tmp_path.exists(),
-        "temporary .json.tmp file must NOT exist after save completes"
+    let names: Vec<String> = std::fs::read_dir(tmp.path())
+        .expect("read_dir")
+        .map(|entry| {
+            entry
+                .expect("dir entry")
+                .file_name()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect();
+    assert_eq!(
+        names,
+        vec!["state.json".to_string()],
+        "no temporary file may remain after save completes"
     );
     assert!(
         state_path.exists(),

@@ -15,5 +15,6 @@
 - [Docs Audit](DOCS_AUDIT.mbx.md)
 - [Stability Checklist](STABILITY_CHECKLIST.mbx.md)
 - [Security Invariants](SECURITY_INVARIANTS.mbx.md)
+- [Verifiable Execution](VERIFIABLE_EXECUTION.mbx.md)
 - [Roadmap](ROADMAP.mbx.md)
 - [Prerelease Changelog](PRERELEASE_CHANGELOG.mbx.md)

@@ -277,12 +277,10 @@ mod tests {
                 || (value_index < value.len()
                     && (recursive || value[value_index] != b'/')
                     && legacy_glob_matches_at(pattern, value, pattern_index, value_index + 1, memo))
-        } else if value_index < value.len()
-            && (pattern[pattern_index] == b'?' || pattern[pattern_index] == value[value_index])
-        {
-            legacy_glob_matches_at(pattern, value, pattern_index + 1, value_index + 1, memo)
         } else {
-            false
+            value_index < value.len()
+                && (pattern[pattern_index] == b'?' || pattern[pattern_index] == value[value_index])
+                && legacy_glob_matches_at(pattern, value, pattern_index + 1, value_index + 1, memo)
         };
         memo[pattern_index][value_index] = Some(result);
         result

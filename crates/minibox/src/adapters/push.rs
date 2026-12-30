@@ -30,7 +30,7 @@ use minibox_core::image::ImageStore;
 use minibox_core::image::registry::{PushAuth, RegistryClient};
 use sha2::{Digest, Sha256};
 use std::sync::Arc;
-use tracing::info;
+use tracing::{info, warn};
 
 /// Pushes images from local storage to an OCI distribution registry.
 pub struct OciPushAdapter {
@@ -167,6 +167,44 @@ impl ImagePusher for OciPushAdapter {
             }
 
             final_digest = actual_digest;
+        }
+
+        // Upload the config blob: the manifest references it by digest and
+        // registries reject a manifest whose config blob is unknown.
+        let config_bytes = self
+            .store
+            .load_config_blob_pub(&cache_name, tag)
+            .with_context(|| format!("load config blob for {cache_name}:{tag}"))?;
+        let config_digest = format!("sha256:{:x}", Sha256::digest(&config_bytes));
+        if config_digest != manifest.config.digest {
+            warn!(
+                expected = %manifest.config.digest,
+                actual = %config_digest,
+                "push: stored config blob digest differs from manifest"
+            );
+        }
+        if self
+            .client
+            .blob_exists(&registry_base, &repo, &config_digest, &auth)
+            .await
+        {
+            info!(digest = %config_digest, "push: config blob already exists, skipping");
+        } else {
+            let upload_url = self
+                .client
+                .initiate_blob_upload(&registry_base, &repo, &auth)
+                .await
+                .with_context(|| format!("initiate upload for config {config_digest}"))?;
+            self.client
+                .upload_blob(
+                    &upload_url,
+                    &config_digest,
+                    Bytes::from(config_bytes),
+                    &auth,
+                )
+                .await
+                .with_context(|| format!("upload config blob {config_digest}"))?;
+            info!(digest = %config_digest, "push: config blob uploaded");
         }
 
         // Push the manifest.

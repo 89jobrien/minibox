@@ -4,7 +4,7 @@ doctype: CODE_STYLE
 project: mbx
 status: active
 created: 2026-06-13
-updated: 2026-12-22
+updated: 2026-12-29
 sources:
   - crates/minibox-domain
   - crates/minibox-core
@@ -34,6 +34,13 @@ generated: 2026-09-16
 >
 > Re-verified 2026-12-22 against `a1ebf424`: workspace layout list now includes
 > `minibox-decision` and `minibox-signpost`; no style rule changes.
+>
+> Re-checked 2026-12-29 for #590: the daemon state, snapshot, and context-output writers now
+> use `minibox-core::atomic_file::write_atomic` (std `OpenOptions` + `rename`, no `tempfile`).
+> Hand-rolled temp-file + rename writes remain in `mbx/src/commands/upgrade.rs` and
+> `xtask/src/vm_image.rs`; new durable writes should use `write_atomic`. No style rule changes.
+>
+> Re-checked 2026-12-29 for the image round-trip e2e suites: new `minibox` integration tests (`axum` added as a dev-dependency only) plus two adapter fixes, push now uploads the config blob and commit keeps layer mtimes on read-only files. No style rule changes.
 
 Minibox is a Rust 2024 container runtime. This document records the patterns observed throughout
 the codebase — follow them when adding or modifying code.

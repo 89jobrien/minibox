@@ -58,9 +58,10 @@ cargo build -p miniboxd --features vz
 MINIBOX_ADAPTER=vz ./target/debug/miniboxd
 ```
 
-VZ is currently blocked during Linux VM boot by `VZLinuxBootLoader` failures on the tested macOS
-environment. It is not a production backend. It also requires pre-provisioned kernel, initramfs,
-and rootfs assets under the VM directory returned by `vz::vm::default_vm_dir()`.
+VZ is experimental and opt-in. It boots through an EFI disk image rather than
+`VZLinuxBootLoader` (see `docs/designs/2026-10-22-vz-efi-boot-design.md`), and needs the `vz`
+feature, the virtualization entitlement, and an EFI image under the VM directory returned by
+`vz::vm::default_vm_dir()`. It is not a production backend.
 
 ## Public API
 
@@ -86,7 +87,7 @@ and rootfs assets under the VM directory returned by `vz::vm::default_vm_dir()`.
 ## Development and testing
 
 Krun has adapter and port conformance tests. VZ has smoke/isolation tests, but successful boot is
-environment-dependent and currently blocked.
+environment-dependent (entitlement and EFI image required).
 
 ```bash
 cargo check -p macbox
