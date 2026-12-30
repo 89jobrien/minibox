@@ -35,7 +35,7 @@ This document classifies every crate in the minibox workspace by support tier,
 defines ownership, and sets the stabilization policy that governs adding new
 crates and wiring new adapter suites.
 
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
 > Verified 2026-12-12 against `fbed757d`/`d53dc45a` and the `minibox-decision` equality derive:
 > no crate moves tiers — the `minibox`/`miniboxd` fixes are internal and the derive is additive.
@@ -56,6 +56,8 @@ Tier 2 Experimental / Tier 3 Stub — SLA, CI coverage, breaking-change policy).
 > Re-checked 2026-12-29 for #629: a test-only change in `crates/miniboxd` (an unused `mut` removed from `sandbox_concurrent_runs_isolated`); no runtime, crate, or tier changes.
 >
 > Re-checked 2026-12-29 for #629: the all-targets build exposed a stale `ContainerSpawnConfig` initializer in the `crates/minibox-bench` `linux_spawn` bench (added `uid_range_mode`), and `crates/minibox` `legacy_glob_matches_at` was collapsed into one boolean expression for clippy; no behavior, crate, or tier changes.
+>
+> Re-checked 2026-12-29 for #629: `crates/minibox` gained a `serial_test` dev-dependency so the `native_adapter_isolation_tests` target compiles under the all-targets build; test-only, no runtime, crate, or tier changes.
 
 ---
 
