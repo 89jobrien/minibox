@@ -53,6 +53,8 @@ Last updated: 2026-12-30
 > Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
 >
 > Re-checked 2026-12-29 for #630 review: No feature flags changed: daemon state and trace writes now run through `spawn_blocking` (#630 review); build and feature behaviour is unchanged.
+>
+> Re-checked 2026-12-30 for the minibox-cni fold-in: `crates/miniboxd/src/main.rs` now builds `CniNetworkProvider` via `minibox::adapters::cni`; the `cni` feature flag is unchanged.
 
 ---
 

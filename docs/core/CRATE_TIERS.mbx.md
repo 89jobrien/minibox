@@ -22,7 +22,6 @@ sources:
   - xtask/Cargo.toml
   - crates/minibox-macros
   - crates/minibox-testsuite
-  - crates/minibox-cni
   - crates/minibox-tui
   - crates/minibox-signpost
   - crates/minibox-decision
@@ -198,7 +197,6 @@ take a public dependency on these crates from outside the workspace.
 | ------------- | ------------ | ------------------------------------------------------------------------------------ |
 | `minibox-mcp` | `crates/mcp` | MCP stdio server for agent-controlled minibox tools. First slice is implemented.     |
 | `minibox-tui` | `crates/minibox-tui` | Read-only terminal dashboard, consumed by optional `minibox-cli/tui`.       |
-| `minibox-cni` | `crates/minibox-cni` | Feature-gated CNI execution for native bridge networking.                    |
 | `minibox-decision` | `crates/minibox-decision` | Typed-question `DecisionModel` + `SystemOneClient`; standalone, not wired into container runtime. Not published. |
 | `ail`         | `crates/ail` | Placeholder binary for the agent-improvement loop. Minimal implementation today.     |
 
@@ -252,7 +250,7 @@ developing Minibox. It is not a Rust workspace member and follows its own Go mod
 
 ### No new Core or Platform crates until stabilization gates are met
 
-The workspace currently has 18 crates under `crates/`, plus the
+The workspace currently has 17 crates under `crates/`, plus the
 `xtask` workspace dev-tool member. Adding more crates before the core runtime is
 hardened increases maintenance surface without shipping value.
 

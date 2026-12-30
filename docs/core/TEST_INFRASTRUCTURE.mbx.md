@@ -18,7 +18,6 @@ sources:
   - crates/minibox-macros
   - crates/minibox-crux-plugin
   - crates/minibox-bench
-  - crates/minibox-cni
   - crates/minibox-tui
   - crates/mcp
   - crates/ail
@@ -117,7 +116,6 @@ feature-gated, ignored, and root-required tests are selected by dedicated suites
 | minibox-crux-plugin| integration       | —                 | included     |
 | minibox-mcp        | integration       | —                 | included     |
 | minibox-bench      | benches           | —                 | fixture tests|
-| minibox-cni        | integration       | —                 | included     |
 | minibox-tui        | inline            | —                 | included     |
 | ail                | 0                 | 0                 | 0            |
 | xtask              | 0                 | 0                 | 0            |

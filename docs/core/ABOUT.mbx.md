@@ -19,7 +19,6 @@ sources:
   - crates/mcp
   - crates/minibox-testsuite
   - crates/minibox-bench
-  - crates/minibox-cni
   - crates/minibox-tui
   - crates/ail
   - crates/minibox-decision
@@ -151,7 +150,7 @@ sudo ./target/release/mbx rm <id>
 
 ## Architecture
 
-18 crates plus `xtask` (19 workspace members), Rust 2024 edition:
+17 crates plus `xtask` (18 workspace members), Rust 2024 edition:
 
 ```text
 minibox-macros          declarative macros (as_any!, adapt!)
@@ -171,7 +170,6 @@ minibox-crux-plugin     crux agent bridge over JSON-RPC stdio
 minibox-mcp             MCP stdio server for agent-controlled minibox tools
 minibox-testsuite       conformance test harness for adapter trait contracts
 minibox-bench           benchmark crate
-minibox-cni             feature-gated CNI execution for native bridge networking
 minibox-tui             read-only terminal dashboard, used by feature-gated `mbx tui`
 minibox-signpost        macOS os_signpost intervals for `cargo xtask profile native`
 minibox-decision        typed-question decision models; standalone, not wired into runtime

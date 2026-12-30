@@ -20,7 +20,6 @@ sources:
   - crates/mcp
   - crates/minibox-testsuite
   - crates/minibox-bench
-  - crates/minibox-cni
   - crates/minibox-tui
   - crates/minibox-signpost
   - crates/minibox-decision
@@ -90,9 +89,9 @@ generated: 2026-09-16
 
 ## Workspace Overview
 
-19 workspace members (18 crates + xtask), Rust 2024 edition, workspace version 0.34.1.
+18 workspace members (17 crates + xtask), Rust 2024 edition, workspace version 0.34.1.
 
-<!-- fact:crate_count=18 -->
+<!-- fact:crate_count=17 -->
 <!-- fact:workspace_version=0.34.1 -->
 
 ```text
@@ -111,7 +110,6 @@ minibox-crux-plugin     (bin) — crux plugin host; exposes minibox ops over JSO
 minibox-mcp             (lib+bin) — MCP stdio server; exposes safe agent tools over the daemon protocol
 minibox-testsuite       (lib+2 bins, internal) — conformance harness plus report runners
 minibox-bench           (bench crate, ~1.2k LOC) — Criterion benchmarks over minibox/minibox-core
-minibox-cni             (lib) — CNI plugin exec protocol and chain orchestration
 minibox-tui             (lib) — read-only TUI dashboard (ratatui + crossterm), used by `mbx tui`
 minibox-signpost        (lib) — macOS `os_signpost` intervals for `cargo xtask profile native`
 minibox-decision        (lib, experimental) — typed-question `DecisionModel` + `SystemOneClient`; not wired into runtime
@@ -134,13 +132,12 @@ minibox-macros          (declarative macros, ~300 LOC) — no workspace dependen
 | macbox              | minibox, minibox-core, minibox-signpost                       |
 | smolbox             | minibox, macbox                                               |
 | winbox              | minibox, minibox-core                                         |
-| miniboxd            | minibox, minibox-core, macbox/smolbox (unix), winbox (windows); optional minibox-cni (unix) |
+| miniboxd            | minibox, minibox-core, macbox/smolbox (unix), winbox (windows) |
 | mbx                 | minibox-core; optional minibox-tui (feature `tui`)             |
 | minibox-crux-plugin | minibox-core                                                  |
 | minibox-mcp         | minibox-core                                                  |
 | minibox-testsuite   | minibox, minibox-core                                         |
 | minibox-bench       | minibox, minibox-core (minibox-macros as a dev-dependency)     |
-| minibox-cni         | minibox-core                                                  |
 | minibox-tui         | minibox-core                                                  |
 | minibox-signpost    | --                                                             |
 | minibox-decision    | --                                                             |

@@ -19,7 +19,6 @@ sources:
   - crates/minibox-testsuite
   - crates/minibox-bench
   - crates/mcp
-  - crates/minibox-cni
   - crates/minibox-tui
   - crates/ail
   - xtask/Cargo.toml
@@ -107,7 +106,6 @@ crates/
   winbox/           # Windows adapter: HCS/WSL2 backends
   minibox-crux-plugin/ # crux runtime plugin
   mcp/              # minibox-mcp stdio control surface
-  minibox-cni/      # feature-gated CNI implementation for native bridge networking
   minibox-tui/      # read-only terminal dashboard
   minibox-signpost/ # macOS os_signpost instrumentation
   minibox-bench/    # Criterion benchmarks
