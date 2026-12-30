@@ -61,10 +61,14 @@ fn temporary_path(parent: &Path) -> PathBuf {
 /// Exists so the ordering in [`write_and_replace`] can be exercised against a
 /// simulated filesystem that models un-synced data being lost on a crash.
 trait DurableFs {
+    /// What `write_temp` hands back so `sync_temp` flushes the very file that
+    /// was written, not whatever currently sits at the path.
+    type Handle;
+
     /// Create `path` exclusively (owner-only) and write `contents` to it.
-    fn write_temp(&self, path: &Path, contents: &[u8]) -> std::io::Result<()>;
-    /// Make the contents of `path` durable.
-    fn sync_temp(&self, path: &Path) -> std::io::Result<()>;
+    fn write_temp(&self, path: &Path, contents: &[u8]) -> std::io::Result<Self::Handle>;
+    /// Make the contents behind `handle` durable, then release it.
+    fn sync_temp(&self, handle: Self::Handle) -> std::io::Result<()>;
     /// Replace `to` with `from`.
     fn rename(&self, from: &Path, to: &Path) -> std::io::Result<()>;
     /// Make the directory entry changes inside `parent` durable.
@@ -75,12 +79,16 @@ trait DurableFs {
 struct RealFs;
 
 impl DurableFs for RealFs {
-    fn write_temp(&self, path: &Path, contents: &[u8]) -> std::io::Result<()> {
-        create_private_file(path)?.write_all(contents)
+    type Handle = File;
+
+    fn write_temp(&self, path: &Path, contents: &[u8]) -> std::io::Result<File> {
+        let mut file = create_private_file(path)?;
+        file.write_all(contents)?;
+        Ok(file)
     }
 
-    fn sync_temp(&self, path: &Path) -> std::io::Result<()> {
-        OpenOptions::new().write(true).open(path)?.sync_all()
+    fn sync_temp(&self, handle: File) -> std::io::Result<()> {
+        handle.sync_all()
     }
 
     fn rename(&self, from: &Path, to: &Path) -> std::io::Result<()> {
@@ -103,9 +111,10 @@ fn replace_with<F: DurableFs>(
     parent: &Path,
     contents: &[u8],
 ) -> Result<()> {
-    fs.write_temp(temporary, contents)
+    let handle = fs
+        .write_temp(temporary, contents)
         .with_context(|| format!("write temporary file in {}", parent.display()))?;
-    fs.sync_temp(temporary)
+    fs.sync_temp(handle)
         .with_context(|| format!("fsync temporary file for {}", path.display()))?;
     fs.rename(temporary, path)
         .with_context(|| format!("persist {}", path.display()))?;
@@ -296,12 +305,17 @@ mod sim_tests {
     struct SimDurable(SimFs);
 
     impl DurableFs for SimDurable {
-        fn write_temp(&self, path: &Path, contents: &[u8]) -> std::io::Result<()> {
-            self.0.write(&path.to_string_lossy(), contents)
+        /// `SimFs` has no file descriptors; the handle is the path string.
+        type Handle = String;
+
+        fn write_temp(&self, path: &Path, contents: &[u8]) -> std::io::Result<String> {
+            let path = path.to_string_lossy().into_owned();
+            self.0.write(&path, contents)?;
+            Ok(path)
         }
 
-        fn sync_temp(&self, path: &Path) -> std::io::Result<()> {
-            self.0.sync_file(&path.to_string_lossy())
+        fn sync_temp(&self, handle: String) -> std::io::Result<()> {
+            self.0.sync_file(&handle)
         }
 
         fn rename(&self, from: &Path, to: &Path) -> std::io::Result<()> {
