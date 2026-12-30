@@ -103,14 +103,14 @@ Host bind-mount contents are never captured. `--include-volumes` is currently su
 
 ## Platform Support
 
-| Platform              | Status         | Adapter         | Notes                                   |
-| --------------------- | -------------- | --------------- | --------------------------------------- |
-| Linux x86_64          | **Production** | `native`        | Full namespace/cgroup v2/overlay        |
-| Linux aarch64         | **Production** | `native`        | Same as x86_64                          |
-| Linux (GKE)           | **Production** | `gke`           | Unprivileged pods via proot + copy-FS   |
-| macOS (Apple Silicon) | Experimental   | `smolvm`/`krun` | exec/logs limited; opt-in VZ is blocked |
-| macOS (Intel)         | Experimental   | `colima`        | exec/logs limited                       |
-| Windows               | Planned        | `winbox` stub   | Returns error unconditionally           |
+| Platform              | Status         | Adapter         | Notes                                     |
+| --------------------- | -------------- | --------------- | ----------------------------------------- |
+| Linux x86_64          | **Production** | `native`        | Full namespace/cgroup v2/overlay          |
+| Linux aarch64         | **Production** | `native`        | Same as x86_64                            |
+| Linux (GKE)           | **Production** | `gke`           | Unprivileged pods via proot + copy-FS     |
+| macOS (Apple Silicon) | Experimental   | `smolvm`/`krun` | exec/logs limited; opt-in VZ experimental |
+| macOS (Intel)         | Experimental   | `colima`        | exec/logs limited                         |
+| Windows               | Planned        | `winbox` stub   | Returns error unconditionally             |
 
 See [`docs/core/FEATURE_MATRIX.mbx.md`](docs/core/FEATURE_MATRIX.mbx.md) for the full per-adapter capability
 breakdown.
@@ -119,7 +119,7 @@ breakdown.
 
 ## Architecture
 
-17 crates plus `xtask` (18 workspace members), Rust 2024 edition:
+18 crates plus `xtask` (19 workspace members), Rust 2024 edition:
 
 ```text
 minibox-macros          declarative macros (as_any!, adapt!)
@@ -142,6 +142,7 @@ minibox-testsuite       conformance test harness for adapter trait contracts
 minibox-bench           benchmark crate
 minibox-cni             CNI plugin exec protocol and chain orchestration
 minibox-signpost        macOS os_signpost intervals for `cargo xtask profile native`
+minibox-decision        typed-question decision models
 ail                     placeholder crate
 xtask                   CI gates, test runners, bench, VM image build
 ```

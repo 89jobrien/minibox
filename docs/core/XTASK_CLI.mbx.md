@@ -20,7 +20,7 @@ generated: 2026-09-16
 
 # xtask CLI Reference
 
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
 > Re-checked 2026-12-29 for #590: `context/output.rs`'s `atomic_write` now delegates to
 > `minibox_core::atomic_file::write_atomic` instead of `tempfile::NamedTempFile`; CLI
@@ -58,6 +58,8 @@ Bare `cargo xtask test` prints the suite list and exits 0.
 | `quickcheck` | Quickcheck property tests |
 | `integration` | cgroup + integration tests (Linux, root) |
 | `e2e` | Protocol e2e tests, any platform |
+| `e2e-image-build` | Dockerfile-driven build -> push -> pull round trip against an in-process registry; hermetic (mock runtime), no docker, any platform |
+| `e2e-image-thirdparty` | Third-party image round trip (redis; chroma, ollama and home-assistant with `E2E_THIRDPARTY_LARGE=1`); needs network, no docker |
 | `system-suite` / `e2e-suite` | Full-stack system tests (Linux, root) — both names dispatch identically |
 | `sandbox` | Sandbox contract tests (Linux, root) |
 | `gke-profile` | GKE profile unit tests |

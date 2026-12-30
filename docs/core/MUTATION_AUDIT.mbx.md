@@ -24,7 +24,7 @@ listed with a pass/fail verdict: **PASS** means at least one test exists that
 would fail if the guard were deleted or inverted; **FAIL** means no such test
 was found.
 
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
 > Verified 2026-12-12 against `dba7b611`/`fbed757d`: exec failure still surfaces as
 > `ProcessError::ExecFailed`; only the unreachable tail after `execve` changed, so the
@@ -52,7 +52,7 @@ is audited separately in `SECURITY_INVARIANTS.mbx.md` and is not included here.
 | `image/layer.rs`                             | 13             | 13     | 0     |
 | `daemon/server.rs` (`is_authorized`, frames) | 6              | 6      | 0     |
 | `miniboxd/src/main.rs` (socket mode)         | 2              | 0      | 2     |
-| `domain/execution_manifest.rs`               | 5              | 5      | 0     |
+| `execution_manifest.rs`                      | 5              | 5      | 0     |
 | `container/process.rs`                       | 5              | 5      | 0     |
 | `image/registry.rs`                          | 8              | 8      | 0     |
 | `adapters/ghcr.rs`                           | 6              | 5      | 1     |

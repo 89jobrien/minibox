@@ -62,7 +62,10 @@ checks runtime; `cargo xtask preflight` checks basic tools.
 - **`test unit`:** nextest `--workspace --lib` (Linux excludes `macbox`) + xtask
   `--bins` + `minibox-testsuite` zero-test guard. No integration/root.
 - **Related:** `cargo xtask test property`, `cargo xtask test conformance`,
-  `cargo xtask test e2e`, `cargo xtask test krun-conformance`, `cargo xtask test sandbox`,
+  `cargo xtask test e2e`, `cargo xtask test e2e-image-build`,
+  `cargo xtask test e2e-image-thirdparty`, `cargo xtask test e2e-image-smolvm`,
+  `cargo xtask test krun-conformance`,
+  `cargo xtask test sandbox`,
   `cargo xtask test system-suite`, `just test-integration`,
   `just test-system`, `just test-adapters`, `just test-cli-subprocess`. Conditions
   vary; `sandbox` needs Linux/root + Docker Hub, `system-suite` needs Linux/root +

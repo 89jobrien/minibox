@@ -178,6 +178,8 @@ the incomplete build handler unit-test module is a TODO in `handler/image.rs`.
 | `test krun-conformance` | krun-specific conformance                                |
 | `test property`         | proptest suites                                          |
 | `test integration`      | cgroup tests (Linux+root)                                |
+| `test e2e-image-build`  | Dockerfile build -> push -> pull round trip (in-process registry, mock runtime, any platform) |
+| `test e2e-image-thirdparty` | third-party image round trip (redis; chroma/ollama/home-assistant with `E2E_THIRDPARTY_LARGE=1`; network) |
 | `test system-suite`     | daemon+CLI e2e (Linux+root)                              |
 | `test sandbox`          | sandbox tests (Linux+root)                               |
 | `coverage-check`        | handler module function coverage >= 80% gate             |
@@ -201,6 +203,16 @@ the incomplete build handler unit-test module is a TODO in `handler/image.rs`.
   PushTargetFixture, UpperDirFixture
 - `helpers/` — `create_test_deps_with_dir`, GC helpers, daemon helpers
 - `backend/` — BackendCapability, BackendDescriptor (conformance)
+
+**Image round-trip e2e** (`crates/minibox/tests/`, feature `registry`):
+
+- `common/mem_registry.rs` — `MemRegistry`, an in-process axum OCI registry bound to
+  `127.0.0.1:0`; aborted on drop. No docker, no fixed port.
+- `image_build_roundtrip_e2e.rs` — Dockerfile-driven build -> push -> pull -> digest equality.
+- `image_thirdparty_e2e.rs` — `#[ignore]`d; rebuilds redis (default), chroma, ollama, home-assistant from
+  `e2e-images/<name>/`.
+- The runtime and filesystem are mocks, so `RUN` steps and running the pulled image are not
+  exercised; that needs a real adapter (smolvm, krun, or native with root).
 
 **`minibox-core::adapters`** (behind `test-utils`):
 

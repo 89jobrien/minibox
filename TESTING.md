@@ -220,7 +220,31 @@ just test-cli-subprocess    # 30 CLI subprocess tests
 
 # Sandbox — Linux + root
 cargo xtask test sandbox
+
+# Image round trip (build -> push -> pull -> digest equality) — any platform, no docker
+cargo xtask test e2e-image-build
+
+# Third-party images (redis; chroma, ollama + home-assistant with E2E_THIRDPARTY_LARGE=1) — needs network
+cargo xtask test e2e-image-thirdparty
+
+# Pulled image booted in a real smolvm machine — needs network and smolvm on PATH (skips if absent)
+cargo xtask test e2e-image-smolvm
 ```
+
+### Image round-trip e2e
+
+`crates/minibox/tests/image_build_roundtrip_e2e.rs` builds Dockerfiles with
+`MiniboxImageBuilder`, pushes to an in-process OCI registry
+(`tests/common/mem_registry.rs`, ephemeral port), pulls into a clean store, and asserts
+layer/config digest equality. `image_roundtrip_e2e.rs` covers failure cases (corrupted
+blob, retry after partial download, oversized layer) against a wiremock registry.
+`image_thirdparty_e2e.rs` rebuilds real upstream images using the Dockerfiles in
+`crates/minibox/tests/e2e-images/<name>/`; it is `#[ignore]`d and runs only through
+the xtask gate.
+
+These tests are hermetic: the container runtime and filesystem are mocks, so `RUN` steps
+and running the pushed image are not exercised. Running images needs a real adapter
+(smolvm or krun on macOS, native on Linux with root).
 
 ---
 
