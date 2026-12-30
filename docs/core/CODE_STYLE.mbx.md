@@ -39,6 +39,8 @@ generated: 2026-09-16
 > use `minibox-core::atomic_file::write_atomic` (std `OpenOptions` + `rename`, no `tempfile`).
 > Hand-rolled temp-file + rename writes remain in `mbx/src/commands/upgrade.rs` and
 > `xtask/src/vm_image.rs`; new durable writes should use `write_atomic`. No style rule changes.
+>
+> Re-checked 2026-12-29 for the image round-trip e2e suites: new `minibox` integration tests (`axum` added as a dev-dependency only) plus two adapter fixes, push now uploads the config blob and commit keeps layer mtimes on read-only files. No style rule changes.
 
 Minibox is a Rust 2024 container runtime. This document records the patterns observed throughout
 the codebase — follow them when adding or modifying code.

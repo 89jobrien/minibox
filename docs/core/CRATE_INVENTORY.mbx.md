@@ -40,6 +40,8 @@ generated: 2026-09-16
 > Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
 >
 > Re-checked 2026-12-29 for #630 review: `minibox` daemon state and pipeline trace writes moved into `spawn_blocking`; crate membership and public surface are unchanged.
+>
+> Re-checked 2026-12-29 for the image round-trip e2e suites: new `minibox` integration tests (`axum` added as a dev-dependency only) plus two adapter fixes, push now uploads the config blob and commit keeps layer mtimes on read-only files. Crate membership and public surface are unchanged.
 
 ## Summary
 

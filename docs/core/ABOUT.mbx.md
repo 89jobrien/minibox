@@ -43,6 +43,8 @@ generated: 2026-09-16
 > Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
 >
 > Re-checked 2026-12-29 for #630 review: Daemon state and trace writes no longer block async workers (`spawn_blocking`); no user-facing change.
+>
+> Re-checked 2026-12-29 for the image round-trip e2e suites: new `minibox` integration tests (`axum` added as a dev-dependency only) plus two adapter fixes, push now uploads the config blob and commit keeps layer mtimes on read-only files. Pushes now complete against registries that validate the manifest's config blob; no other user-facing change.
 
 A container runtime written in Rust. Daemon/CLI split, OCI image pulling, Linux namespace
 isolation, cgroups v2 resource limits, and overlay filesystem support. Hexagonal architecture
