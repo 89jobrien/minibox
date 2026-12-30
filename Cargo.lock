@@ -2242,6 +2242,7 @@ dependencies = [
  "minibox-macros",
  "pin-project-lite",
  "proptest",
+ "prova",
  "reqwest",
  "serde",
  "serde_json",
@@ -3031,6 +3032,12 @@ checksum = "f94967dc7688f3054c7fac87473ffae4cc4c3904800e2d9f5b857246d8963b0a"
 dependencies = [
  "prost",
 ]
+
+[[package]]
+name = "prova"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3374e32e67ce1e3fc2654ad37dab47b6f909eab72ca562ae3f3cddf6c4a1cb8f"
 
 [[package]]
 name = "quick-error"
