@@ -55,9 +55,8 @@ use minibox::adapters::mocks::{
     MockFilesystem, MockLimiter, MockNetwork, MockRegistry, MockRuntime,
 };
 use minibox::daemon::handler::{
-    self, BuildDeps, EventDeps, ExecDeps, HandlerDependencies, ImageDeps, LifecycleDeps,
+    BuildDeps, EventDeps, ExecDeps, HandlerDependencies, ImageDeps, LifecycleDeps,
 };
-use minibox::daemon::state::DaemonState;
 use minibox_core::adapters::HostnameRegistryRouter;
 use minibox_core::domain::{DynImageRegistry, ResourceConfig};
 use std::sync::Arc;
@@ -129,12 +128,19 @@ fn setup_handler_dependencies(temp_dir: &TempDir) -> Arc<HandlerDependencies> {
 
 // No-op image GC for test setup
 struct NoopImageGc;
-impl minibox_core::domain::ImageGarbageCollector for NoopImageGc {
-    fn prune_unused_layers(
+
+#[async_trait::async_trait]
+impl minibox_core::image::gc::ImageGarbageCollector for NoopImageGc {
+    async fn prune(
         &self,
-        _image_store: &minibox_core::image::ImageStore,
-    ) -> Result<(), minibox_core::domain::ImageGcError> {
-        Ok(())
+        dry_run: bool,
+        _in_use: &[String],
+    ) -> anyhow::Result<minibox_core::image::gc::PruneReport> {
+        Ok(minibox_core::image::gc::PruneReport {
+            removed: vec![],
+            freed_bytes: 0,
+            dry_run,
+        })
     }
 }
 
