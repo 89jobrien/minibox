@@ -140,7 +140,6 @@ minibox-crux-plugin     crux agent bridge over JSON-RPC stdio
 minibox-mcp             MCP stdio server for agent-controlled minibox tools
 minibox-testsuite       conformance test harness for adapter trait contracts
 minibox-bench           benchmark crate
-minibox-cni             CNI plugin exec protocol and chain orchestration
 minibox-signpost        macOS os_signpost intervals for `cargo xtask profile native`
 minibox-decision        typed-question decision models
 ail                     placeholder crate

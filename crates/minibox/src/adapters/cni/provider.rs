@@ -1,9 +1,9 @@
 //! `NetworkProvider` adapter implementing minibox-core's port via CNI
 //! plugin chains.
 
-use crate::config::NetworkConfigList;
 use anyhow::Context as _;
 use async_trait::async_trait;
+use minibox_core::cni::NetworkConfigList;
 use minibox_core::domain::{AsAny, NetworkConfig, NetworkProvider, NetworkStats};
 use std::any::Any;
 use std::path::PathBuf;
@@ -62,8 +62,7 @@ impl NetworkProvider for CniNetworkProvider {
         let conflist =
             NetworkConfigList::from_file(&self.conflist_path()).context("loading CNI .conflist")?;
         let netns = format!("/proc/{pid}/ns/net");
-        conflist
-            .add(&self.cni_path, &netns, container_id, "eth0")
+        super::chain::add(&conflist, &self.cni_path, &netns, container_id, "eth0")
             .await
             .context("running CNI ADD chain")?;
         self.netns_by_container
@@ -81,8 +80,7 @@ impl NetworkProvider for CniNetworkProvider {
             })?;
         let conflist =
             NetworkConfigList::from_file(&self.conflist_path()).context("loading CNI .conflist")?;
-        conflist
-            .del(&self.cni_path, &netns, container_id, "eth0")
+        super::chain::del(&conflist, &self.cni_path, &netns, container_id, "eth0")
             .await
             .context("running CNI DEL chain")?;
         Ok(())

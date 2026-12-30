@@ -15,7 +15,6 @@ members = [
     "crates/ail",
     "crates/minibox-bench",
     "crates/mcp",
-    "crates/minibox-cni",
     "crates/minibox-tui",
     "crates/minibox-signpost",
     "crates/minibox-decision",
@@ -93,7 +92,6 @@ minibox-core = { path = "crates/minibox-core", version = "0.34.1" }
 minibox = { path = "crates/minibox" }
 minibox-testsuite = { path = "crates/minibox-testsuite" }
 minibox-macros = { path = "crates/minibox-macros", version = "0.34.1" }
-minibox-cni = { path = "crates/minibox-cni" }
 macbox = { path = "crates/macbox" }
 smolbox = { path = "crates/smolbox" }
 winbox = { path = "crates/winbox" }

@@ -2122,7 +2122,6 @@ dependencies = [
  "libc",
  "macbox",
  "miette",
- "minibox-cni",
  "minibox-core",
  "minibox-macros",
  "minibox-signpost",
@@ -2203,24 +2202,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "minibox-cni"
-version = "0.34.1"
-dependencies = [
- "anyhow",
- "async-trait",
- "dashmap",
- "miette",
- "minibox-core",
- "semver",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
-]
-
-[[package]]
 name = "minibox-core"
 version = "0.34.1"
 dependencies = [
@@ -2243,6 +2224,7 @@ dependencies = [
  "pin-project-lite",
  "proptest",
  "reqwest",
+ "semver",
  "serde",
  "serde_json",
  "serial_test",
@@ -2376,7 +2358,6 @@ dependencies = [
  "libc",
  "macbox",
  "minibox",
- "minibox-cni",
  "minibox-core",
  "minibox-macros",
  "minibox-testsuite",

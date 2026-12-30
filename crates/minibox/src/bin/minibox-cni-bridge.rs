@@ -3,21 +3,21 @@
 //! Speaks the CNI exec protocol for the bridge network mode that
 //! `miniboxd` selects behind its `cni` feature: it decodes `CNI_COMMAND`,
 //! validates the requested spec version against
-//! [`minibox_cni::CNI_SPEC_VERSION`] — the crate's single source of truth —
+//! [`minibox_core::cni::CNI_SPEC_VERSION`] — the crate's single source of truth —
 //! and dispatches to a [`NamespaceAttachment`] backend.
 //!
 //! On success the reply is written to stdout and the process exits 0. On
 //! failure a spec-shaped error object is written to stdout and the process
 //! exits 1, which is what a CNI runtime reads.
 //!
-//! [`NamespaceAttachment`]: minibox_cni::NamespaceAttachment
+//! [`NamespaceAttachment`]: minibox_core::cni::NamespaceAttachment
 
-use minibox_cni::CniError;
-use minibox_cni::PluginEnvironment as _;
-use minibox_cni::adapters::{ProcessEnvironment, UnimplementedNamespaceAttachment};
-use minibox_cni::plugin::{PluginRequest, dispatch, error_payload};
-use minibox_cni::rollout::BRIDGE_PLUGIN_NAME;
-use minibox_cni::version::{CNI_COMMAND_VERSION, ENV_CNI_COMMAND};
+use minibox::adapters::cni::{ProcessEnvironment, UnimplementedNamespaceAttachment};
+use minibox_core::cni::CniError;
+use minibox_core::cni::PluginEnvironment as _;
+use minibox_core::cni::plugin::{PluginRequest, dispatch, error_payload};
+use minibox_core::cni::rollout::BRIDGE_PLUGIN_NAME;
+use minibox_core::cni::version::{CNI_COMMAND_VERSION, ENV_CNI_COMMAND};
 use std::io::Read as _;
 use std::process::ExitCode;
 

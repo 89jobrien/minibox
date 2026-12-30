@@ -28,13 +28,6 @@
   ],
   "coverage_gaps": [
     {
-      "entity": "minibox-cni",
-      "entity_type": "crate",
-      "missing_from": [
-        "CRATE_INVENTORY.mbx.md"
-      ]
-    },
-    {
       "entity": "minibox-tui",
       "entity_type": "crate",
       "missing_from": [
