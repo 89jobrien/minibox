@@ -122,7 +122,16 @@ fn setup_handler_dependencies(temp_dir: &TempDir) -> Arc<HandlerDependencies> {
         },
         events: EventDeps {
             event_sink: Arc::new(minibox_core::events::NoopEventSink),
+            event_source: Arc::new(minibox_core::events::BroadcastEventBroker::new()),
+            metrics: Arc::new(minibox::daemon::telemetry::NoOpMetricsRecorder::new()),
         },
+        policy: minibox::daemon::handler::ContainerPolicy {
+            allow_bind_mounts: true,
+            allow_privileged: true,
+            ..Default::default()
+        },
+        execution_policy: None,
+        checkpoint: std::sync::Arc::new(minibox_core::domain::NoopVmCheckpoint),
     })
 }
 
@@ -268,6 +277,7 @@ async fn resource_limits_applied_on_nested_container_start() {
     let parent_cgroup = limiter
         .create("test_parent", &parent_config)
         .expect("failed to create parent cgroup");
+    assert!(!parent_cgroup.is_empty(), "cgroup path must not be empty");
 
     // Simulate adding a process to the parent cgroup
     let test_pid = 1001u32;
