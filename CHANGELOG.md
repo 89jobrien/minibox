@@ -7,6 +7,39 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Features
+
+- **minibox-cli:** Add shared image cache mount for --dind (t8)
+- **minibox-cli:** Add nested-container e2e test and dind docs (t9, t10)
+- **dind:** Add MINIBOX_ALLOW_DIND policy gate (Tier 1 fix 1)
+- **minibox-cli:** Add dind entrypoint health monitoring (Tier 1 fix 2)
+- **minibox:** Persist temporary directory paths to ContainerState (Tier 1 fix 3)
+- **minibox-core:** Add per-image locking to prevent concurrent image pulls (Tier 1 fix 5)
+- **mbx:** Enhance dind entrypoint with pre-flight validation and progress logging ([#8](/89jobrien/minibox/issues/8))
+- **dind:** Add --dind-debug flag for verbose startup diagnostics ([#9](/89jobrien/minibox/issues/9))
+- **dind:** Validate binary compatibility before container launch ([#6](/89jobrien/minibox/issues/6))
+- **dind:** Add version negotiation for nested daemon compatibility ([#10](/89jobrien/minibox/issues/10))
+- **macbox:** Sign the vz daemon and report entitlement state
+- **minibox:** Port DinD staging into daemon-side dind module
+- **minibox:** Daemon provisions dind resources in prepare_run
+- **vz:** Wire VZEFIBootLoader adapter and ESP builder (T2/T3)
+- **vz:** Add EFI boot asset preflight, boot-mode validation, and code=1 remediation (T4/T5)
+- **protocol:** Add isolation capability handshake, fix response exhaustiveness
+- **vz:** Wire isolation handshake into daemon handlers; VZ EFI-boot net+module diagnostics
+- **xtask:** Add line-oriented frontmatter parsing primitives ([#569](/89jobrien/minibox/issues/569)) ([#569](/89jobrien/minibox/issues/569))
+- **dockerfile:** Recognize HEALTHCHECK instruction ([#598](/89jobrien/minibox/issues/598)) ([#598](/89jobrien/minibox/issues/598))
+- **ci-runner:** Add ephemeral minibox container-based GitHub Actions runner supervisor workflow
+- **xtask:** Record capability evidence from backend conformance tests
+- **xtask:** Register colima/smolvm as capability producer targets
+- **domain:** Add isolation admission policy resolution
+- **domain:** Add aggregate IsolationRuntime port
+- **xtask:** Add enforce_staleness and wire it into verify (t578)
+- **xtask:** Real git-derived docs staleness engine (t578, t582)
+- **xtask:** Finish derived-staleness Commit-1 scope (t578)
+- **xtask:** Add removal-audit check subcommand (t601)
+- **decision:** Add typed-question decision model crate
+- **daemon:** Report isolation capabilities and deny unqualified isolation requests
+
 ### Bug Fixes
 
 - **mcp:** Rename deprecated rmcp ServerInfo to ServerConfig
@@ -39,6 +72,32 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - **builder:** Default build PATH when Dockerfile omits it ([#594](/89jobrien/minibox/issues/594))
 - **builder:** Support full Docker ignore glob syntax ([#589](/89jobrien/minibox/issues/589))
 - **mbx:** Order upgrade versions with semver ([#588](/89jobrien/minibox/issues/588)) ([#588](/89jobrien/minibox/issues/588))
+- **decision:** Satisfy clippy promotion gates
+- **decision:** Derive equality for questions
+- **deps:** Sync Cargo.lock with macbox VZ/ESP-builder fatfs dependency
+- **changelog:** Align git-cliff groups with conventional types
+- **ci:** Pin reusable workflow callers by SHA
+- **ci:** Pin remaining action refs in merge workflow by SHA
+- **minibox:** Replace unreachable execve tail with Infallible match
+- **minibox:** Drop redundant clone in execve error arm
+- **miniboxd:** Split long first doc paragraph on VsockServerListener
+- **ci:** Unblock docs-staleness and stale-name gates
+- **ci:** Gate self-hosted e2e jobs behind ENABLE_SELFHOSTED_E2E var
+- **ci:** Update protocol drift lockfile and verify gate docs
+- **macbox:** Wire Colima container committer ([#520](/89jobrien/minibox/issues/520)) ([#520](/89jobrien/minibox/issues/520))
+- **run:** Clean up containers when post-spawn setup fails ([#525](/89jobrien/minibox/issues/525)) ([#525](/89jobrien/minibox/issues/525))
+- **runtime:** Derive UID range pool from the current namespace ([#526](/89jobrien/minibox/issues/526)) ([#526](/89jobrien/minibox/issues/526))
+- **fs:** Make atomic writes crash-durable ([#590](/89jobrien/minibox/issues/590)) ([#590](/89jobrien/minibox/issues/590))
+- **fs:** Drop tempfile from atomic_file so isolated features build ([#590](/89jobrien/minibox/issues/590)) ([#590](/89jobrien/minibox/issues/590))
+- **fs:** Address review findings on atomic writes ([#590](/89jobrien/minibox/issues/590)) ([#590](/89jobrien/minibox/issues/590))
+- **xtask:** Probe zigbuild with --help so the path is live ([#524](/89jobrien/minibox/issues/524)) ([#631](/89jobrien/minibox/issues/631)) ([#524](/89jobrien/minibox/issues/524), [#631](/89jobrien/minibox/issues/631), [#520](/89jobrien/minibox/issues/520), [#525](/89jobrien/minibox/issues/525), [#526](/89jobrien/minibox/issues/526), [#524](/89jobrien/minibox/issues/524))
+- **xtask:** Isolate git subprocesses from hook GIT_* env
+- **xtask:** Isolate git subprocesses from hook GIT_* env
+- **ci:** Correct STATE_MODEL atomic write protocol after #590 ([#590](/89jobrien/minibox/issues/590))
+- **fs:** Address #630 review findings on atomic writes ([#630](/89jobrien/minibox/issues/630))
+- **ci:** Refresh docs flagged stale after #630 review changes ([#630](/89jobrien/minibox/issues/630))
+- **ci:** Refresh docs flagged stale after image e2e suites
+- **ci:** Refresh GOTCHAS after macbox README sync
 
 ### Documentation
 
@@ -58,52 +117,17 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Describe derived staleness in the docs skill ([#586](/89jobrien/minibox/issues/586)) ([#586](/89jobrien/minibox/issues/586))
 - Record semver version-comparison rules ([#588](/89jobrien/minibox/issues/588)) ([#588](/89jobrien/minibox/issues/588))
 - **decision:** Document public API for missing-docs lint
-
-### Features
-
-- **minibox-cli:** Add shared image cache mount for --dind (t8)
-- **minibox-cli:** Add nested-container e2e test and dind docs (t9, t10)
-- **dind:** Add MINIBOX_ALLOW_DIND policy gate (Tier 1 fix 1)
-- **minibox-cli:** Add dind entrypoint health monitoring (Tier 1 fix 2)
-- **minibox:** Persist temporary directory paths to ContainerState (Tier 1 fix 3)
-- **minibox-core:** Add per-image locking to prevent concurrent image pulls (Tier 1 fix 5)
-- **mbx:** Enhance dind entrypoint with pre-flight validation and progress logging ([#8](/89jobrien/minibox/issues/8))
-- **dind:** Add --dind-debug flag for verbose startup diagnostics ([#9](/89jobrien/minibox/issues/9))
-- **dind:** Validate binary compatibility before container launch ([#6](/89jobrien/minibox/issues/6))
-- **dind:** Add version negotiation for nested daemon compatibility ([#10](/89jobrien/minibox/issues/10))
-- **macbox:** Sign the vz daemon and report entitlement state
-- **minibox:** Port DinD staging into daemon-side dind module
-- **minibox:** Daemon provisions dind resources in prepare_run
-- **vz:** Wire VZEFIBootLoader adapter and ESP builder (T2/T3)
-- **vz:** Add EFI boot asset preflight, boot-mode validation, and code=1 remediation (T4/T5)
-- **protocol:** Add isolation capability handshake, fix response exhaustiveness
-- **vz:** Wire isolation handshake into daemon handlers; VZ EFI-boot net+module diagnostics
-- **xtask:** Add line-oriented frontmatter parsing primitives ([#569](/89jobrien/minibox/issues/569)) ([#569](/89jobrien/minibox/issues/569))
-- **dockerfile:** Recognize HEALTHCHECK instruction ([#598](/89jobrien/minibox/issues/598)) ([#598](/89jobrien/minibox/issues/598))
-- **ci-runner:** Add ephemeral minibox container-based GitHub Actions runner supervisor workflow
-- **xtask:** Record capability evidence from backend conformance tests
-- **xtask:** Register colima/smolvm as capability producer targets
-- **domain:** Add isolation admission policy resolution
-- **domain:** Add aggregate IsolationRuntime port
-- **xtask:** Add enforce_staleness and wire it into verify (t578)
-- **xtask:** Real git-derived docs staleness engine (t578, t582)
-- **xtask:** Finish derived-staleness Commit-1 scope (t578)
-- **xtask:** Add removal-audit check subcommand (t601)
-- **decision:** Add typed-question decision model crate
-
-### Miscellaneous
-
-- Update Cargo.lock for which dependency
-- Ignore mcpmem MCP server data files
-- Update protocol drift lockfile for xtask-preflight surface
-- **gitignore:** Ignore stray arc-hotspots.svg profiling artifact
-- **e2e:** Remove stray Dockerfile.minibox-build fixture copies
-- Update handoff, docs, and build protocol finalization design
-- Update handoff and cargo lock after flow gates
-- Resolve Cargo.lock merge conflict (take main version)
-- Drop dead vz agent_init, refresh stale TODOs and gate docs
-- **hooks:** Add secret-scanner allowlist for known-public strings
-- Commit pending working-tree changes
+- **agents:** Condense verified repo instructions
+- **agents:** Reconcile workspace inventory
+- Update handoff
+- **core:** Verify core docs against recent source changes
+- Update handoff
+- Update handoff ([#608](/89jobrien/minibox/issues/608), [#473](/89jobrien/minibox/issues/473), [#496](/89jobrien/minibox/issues/496), [#507](/89jobrien/minibox/issues/507))
+- Restamp derived docs after daemon and Colima commits
+- Re-verify core docs and complete minibox-core module table
+- Note #590 durable state and xtask writes ([#590](/89jobrien/minibox/issues/590))
+- **xtask:** Restamp XTASK_CLI after git env isolation
+- Sync docs with code, add crate readmes, archive stale ideas
 
 ### Refactor
 
@@ -124,6 +148,43 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Add build protocol testing suite (drift surface + handler unit tests + conformance)
 - **mbx:** Use cargo_bin_cmd! so CLI conformance tests run under nextest
 - **builder:** Guard base image ref into VM runtimes
+- **minibox:** Add image round-trip e2e suites and fix layer mtime on read-only files
+
+### Chores
+
+- Update Cargo.lock for which dependency
+- Ignore mcpmem MCP server data files
+- Update protocol drift lockfile for xtask-preflight surface
+- **gitignore:** Ignore stray arc-hotspots.svg profiling artifact
+- **e2e:** Remove stray Dockerfile.minibox-build fixture copies
+- Update handoff, docs, and build protocol finalization design
+- Update handoff and cargo lock after flow gates
+- Resolve Cargo.lock merge conflict (take main version)
+- Drop dead vz agent_init, refresh stale TODOs and gate docs
+- **hooks:** Add secret-scanner allowlist for known-public strings
+- Commit pending working-tree changes
+- **changelog:** Stop dropping unconventional commits in git-cliff
+- **protocol:** Update drift lock for wire-protocol and domain-runtime hash changes ([#602](/89jobrien/minibox/issues/602))
+- **templates:** Add issue forms, PR template, and repo meta files
+- **automation:** Add reusable workflow caller stubs
+- **github:** Align issue templates with type labels
+- Checkpoint session handoff state
+- **protocol:** Refresh lock hash for xtask test_linux after develop merge
+
+### Other
+
+- Promote develop into staging
+- Stage staging into release
+- Finish release into main
+- Sync main into develop
+- Promote develop into staging
+- Promote staging into release
+- Finish release into main
+- Sync main into develop
+- Promote develop into staging
+- Stage staging into release
+- Finish release into main
+- Sync main into develop
 
 ## 0.34.1 - 2026-11-15
 
