@@ -2,8 +2,39 @@ project: minibox
 base: minibox
 branch: develop
 build: clean
-tests: passed — CI green on develop @9485000b (CI, Stability Gates, Conformance, macOS, Merge, Protocol Drift); HEAD 16d7d3cb is docs-only handoff update
-updated: '20261216.220753'
-notes: 'doob handoff sync linked 36 items; duplicate GH issues #608-610 closed in favor of #473/#496/#507 with doob gh-sync state remapped; concurrent unstaged WIP in crates/minibox/src/daemon/server.rs left untouched'
+tests: 'passing: minibox-core 412, minibox 361 (+1 skipped), xtask 370, macbox 59; cargo xtask verify green at 4c6a7afa'
+updated: '20261223.132739'
+notes: '7 unpushed commits on develop; four PR branches pushed and awaiting CI (#629 #630 #631 #632)'
 touched_files:
-- .ctx/HANDOFF.minibox.minibox.yaml
+- .github/workflows/ci.yml
+- crates/macbox/src/lib.rs
+- crates/minibox-core/src/adapters/mocks.rs
+- crates/minibox-core/src/atomic_file.rs
+- crates/minibox-core/src/image/lease.rs
+- crates/minibox-core/src/lib.rs
+- crates/minibox-core/src/trace.rs
+- crates/minibox-core/src/uid_range.rs
+- crates/minibox/src/adapters/colima_commit.rs
+- crates/minibox/src/adapters/commit.rs
+- crates/minibox/src/adapters/runtime.rs
+- crates/minibox/src/daemon/handler/mod.rs
+- crates/minibox/src/daemon/handler/run.rs
+- crates/minibox/src/daemon/server.rs
+- crates/minibox/src/daemon/state.rs
+- crates/minibox/tests/native_adapter_isolation_tests.rs
+- docs/core/ABOUT.mbx.md
+- docs/core/ARCHITECTURE.mbx.md
+- docs/core/CODE_STYLE.mbx.md
+- docs/core/CRATE_INVENTORY.mbx.md
+- docs/core/CRATE_TIERS.mbx.md
+- docs/core/FEATURE_MATRIX.mbx.md
+- docs/core/GOTCHAS.mbx.md
+- docs/core/MUTATION_AUDIT.mbx.md
+- docs/core/ROADMAP.mbx.md
+- docs/core/SECURITY_INVARIANTS.mbx.md
+- docs/core/SUPPORT_TIERS.mbx.md
+- docs/core/TEST_INFRASTRUCTURE.mbx.md
+- taskit-protocol.lock
+- xtask/src/changelog.rs
+- xtask/src/context/output.rs
+- xtask/src/test_linux.rs

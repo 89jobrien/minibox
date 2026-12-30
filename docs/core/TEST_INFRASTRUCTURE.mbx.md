@@ -4,7 +4,7 @@ doctype: TEST_INFRASTRUCTURE
 project: mbx
 status: active
 created: 2026-05-06
-updated: 2026-12-22
+updated: 2026-12-29
 sources:
   - crates/minibox
   - crates/minibox-core
@@ -39,6 +39,16 @@ generated: 2026-09-16
 > or workflow change.
 > Re-checked 2026-12-22 for #116: CI now has an all-targets Linux compile check and a handler
 > coverage gate (`cargo xtask coverage-check`, 80% threshold).
+>
+> Re-checked 2026-12-23 for #521: cgroup isolation tests now check the move-back cgroup
+> before moving the test process and skip with a clear harness requirement under raw
+> `cargo test`; no suite or workflow change.
+> Re-checked 2026-12-22 for #590: added four inline `atomic_file` tests in
+> `minibox-core`; no suite or workflow change.
+>
+> Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
+>
+> Re-checked 2026-12-29 for #630 review: The atomic-write conformance test in `daemon_conformance_boundaries.rs` now asserts the directory listing is exactly `["state.json"]`, proving no temp file is left behind.
 
 > Generated 2026-04-27 from automated codebase analysis.
 > Updated 2026-05-07: macOS nextest cross-platform count updated (506, was ~760).
@@ -72,6 +82,8 @@ generated: 2026-09-16
 > Re-checked 2026-12-29 for #629: `dind_resource_limits` test registry router now has an explicit override type so it compiles under the all-targets build; test-only, no runtime, crate, or tier changes.
 >
 > Re-checked 2026-12-29 for #629: removed unused `work` and `fake_layer` helpers from the Linux-only `native_adapter_isolation_tests` so it builds warning-free under `-D warnings`; test-only, no runtime, crate, or tier changes.
+>
+> Re-checked 2026-12-29 for #632: a test-only change in `crates/minibox` (`native_adapter_isolation_tests.rs` now skips when `cgroup.subtree_control` would make a process move fail with EBUSY); no runtime, crate, or tier changes.
 
 ## Test Counts
 
@@ -190,6 +202,8 @@ the incomplete build handler unit-test module is a TODO in `handler/image.rs`.
 | `test krun-conformance` | krun-specific conformance                                |
 | `test property`         | proptest suites                                          |
 | `test integration`      | cgroup tests (Linux+root)                                |
+| `test e2e-image-build`  | Dockerfile build -> push -> pull round trip (in-process registry, mock runtime, any platform) |
+| `test e2e-image-thirdparty` | third-party image round trip (redis; chroma/ollama/home-assistant with `E2E_THIRDPARTY_LARGE=1`; network) |
 | `test system-suite`     | daemon+CLI e2e (Linux+root)                              |
 | `test sandbox`          | sandbox tests (Linux+root)                               |
 | `coverage-check`        | handler module function coverage >= 80% gate             |
@@ -213,6 +227,16 @@ the incomplete build handler unit-test module is a TODO in `handler/image.rs`.
   PushTargetFixture, UpperDirFixture
 - `helpers/` — `create_test_deps_with_dir`, GC helpers, daemon helpers
 - `backend/` — BackendCapability, BackendDescriptor (conformance)
+
+**Image round-trip e2e** (`crates/minibox/tests/`, feature `registry`):
+
+- `common/mem_registry.rs` — `MemRegistry`, an in-process axum OCI registry bound to
+  `127.0.0.1:0`; aborted on drop. No docker, no fixed port.
+- `image_build_roundtrip_e2e.rs` — Dockerfile-driven build -> push -> pull -> digest equality.
+- `image_thirdparty_e2e.rs` — `#[ignore]`d; rebuilds redis (default), chroma, ollama, home-assistant from
+  `e2e-images/<name>/`.
+- The runtime and filesystem are mocks, so `RUN` steps and running the pulled image are not
+  exercised; that needs a real adapter (smolvm, krun, or native with root).
 
 **`minibox-core::adapters`** (behind `test-utils`):
 

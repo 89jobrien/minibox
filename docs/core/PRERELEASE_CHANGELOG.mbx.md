@@ -20,7 +20,7 @@ This file is a frozen snapshot of the pre-1.0 iteration numbering (`v0.0.1` thro
 `v0.21.0`) used before the project adopted its current versioning. For `v0.23.0` and later,
 including the current `Unreleased` section, see `CHANGELOG.md` at the repository root.
 
-Last updated: 2026-12-11
+Last updated: 2026-12-30
 
 As of this reconciliation, the root changelog's `Unreleased` section records the VZ EFI boot
 maturity update (guest boots through `VZEFIBootLoader`; agent traffic and isolation suite still
@@ -31,6 +31,9 @@ The root changelog has a restored Keep a Changelog / Semantic Versioning header.
 no longer discards unconventional legacy commits, skips merge commits explicitly, parses reverts
 case-insensitively, and includes the current `Unreleased` changes; those current changes are
 intentionally not duplicated in this frozen pre-release snapshot.
+
+> Re-checked 2026-12-29 for the `CHANGELOG.md` regeneration: the root `Unreleased` section was
+> regenerated from git-cliff; this frozen pre-release snapshot is unchanged.
 
 ## [v0.21.0] - 2026-04-26
 
@@ -198,7 +201,7 @@ intentionally not duplicated in this frozen pre-release snapshot.
 - `cargo xtask bump` — workspace version bump with auto-bump pre-commit hook
 - `cargo xtask test-conformance` — backend conformance report emission (Markdown + JSON)
 - `cargo xtask test-linux` — cross-compile Linux test suite into OCI image, load + run via minibox
-- `cargo xtask bench-vps` — VPS bench with optional `--commit`/`--push` (explicit opt-in)
+- `cargo xtask bench-vps` — VPS bench with optional `--commit`/`--push` (explicit opt-in; since removed from xtask)
 - VPS bench safety — `sshpass -f <tmpfile>` instead of `-p <password>` to prevent credential leak
 - Pre-push commit range resolver — hooks correctly identify the push range for new branches
 - Gitea primary CI + GitHub mirror — 5-job pipeline (unit → property → integration+e2e → bench)

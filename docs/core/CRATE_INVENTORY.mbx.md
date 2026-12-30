@@ -4,7 +4,7 @@ doctype: CRATE_INVENTORY
 project: mbx
 status: active
 created: 2026-05-06
-updated: 2026-12-22
+updated: 2026-12-29
 sources:
   - Cargo.toml
   - crates/minibox-domain
@@ -47,6 +47,20 @@ generated: 2026-09-16
 > Re-checked 2026-12-29 for #629: `dind_resource_limits` test registry router now has an explicit override type so it compiles under the all-targets build; test-only, no runtime, crate, or tier changes.
 >
 > Re-checked 2026-12-29 for #629: removed unused `work` and `fake_layer` helpers from the Linux-only `native_adapter_isolation_tests` so it builds warning-free under `-D warnings`; test-only, no runtime, crate, or tier changes.
+>
+> Re-checked 2026-12-23 for #521: cgroup isolation tests now skip with a clear harness
+> requirement instead of a misleading EBUSY; no crate change.
+>
+> Re-checked 2026-12-29 for #632: a test-only change in `crates/minibox` (`native_adapter_isolation_tests.rs` now skips when `cgroup.subtree_control` would make a process move fail with EBUSY); no runtime, crate, or tier changes.
+>
+> Re-checked 2026-12-22 for #590: `minibox-core` gained the `atomic_file` module
+> (crash-durable atomic writes).
+>
+> Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
+>
+> Re-checked 2026-12-29 for #630 review: `minibox` daemon state and pipeline trace writes moved into `spawn_blocking`; crate membership and public surface are unchanged.
+>
+> Re-checked 2026-12-29 for the image round-trip e2e suites: new `minibox` integration tests (`axum` added as a dev-dependency only) plus two adapter fixes, push now uploads the config blob and commit keeps layer mtimes on read-only files. Crate membership and public surface are unchanged.
 
 ## Summary
 

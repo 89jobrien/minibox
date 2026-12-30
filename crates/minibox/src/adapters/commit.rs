@@ -412,9 +412,9 @@ fn apply_layer_directory(
                 preserve_ownership(&target, &metadata)?;
             } else if metadata.is_file() {
                 std::fs::copy(&source_path, &target)?;
-                // Set mtime before permissions: preserve_mtime needs a
-                // writable fd, and set_permissions below may narrow the
-                // file to the source's (possibly read-only) mode.
+                // Set mtime before permissions so non-unix platforms, where
+                // preserve_mtime needs a writable fd, still work when
+                // set_permissions below narrows the file to a read-only mode.
                 preserve_mtime(&target, &metadata)?;
                 std::fs::set_permissions(&target, metadata.permissions())?;
                 preserve_ownership(&target, &metadata)?;
@@ -478,8 +478,13 @@ fn preserve_mtime(path: &Path, metadata: &std::fs::Metadata) -> Result<()> {
     let modified = metadata
         .modified()
         .with_context(|| format!("read source mtime for {}", path.display()))?;
+    // On Unix `futimens` only needs ownership of the file, not write access, so
+    // open read-only: image layers routinely contain 0444 files (for example
+    // `/usr/share/zoneinfo/*`) that a write-open would reject. Other platforms
+    // require write access to set times.
     let file = std::fs::OpenOptions::new()
-        .write(true)
+        .read(true)
+        .write(cfg!(not(unix)))
         .open(path)
         .with_context(|| format!("open {} to set mtime", path.display()))?;
     file.set_modified(modified)
@@ -900,6 +905,51 @@ mod tests {
         assert_eq!(
             std::fs::read_to_string(layers[0].join("data/state.db")).expect("read volume file"),
             "volume data"
+        );
+    }
+
+    /// Regression test: real image layers contain read-only files (for example
+    /// `usr/share/zoneinfo/*` at 0444). Materializing must preserve their mtime
+    /// and mode without needing write access to the copied file.
+    #[cfg(unix)]
+    #[test]
+    fn materialize_preserves_mtime_and_mode_of_read_only_files() {
+        use std::os::unix::fs::PermissionsExt;
+        use std::time::{Duration, SystemTime};
+
+        let temp = tempfile::TempDir::new().expect("create temp dir");
+        let layer = temp.path().join("layer");
+        std::fs::create_dir_all(layer.join("usr/share/zoneinfo")).expect("create layer dirs");
+        let source = layer.join("usr/share/zoneinfo/zone1970.tab");
+        std::fs::write(&source, "tz data").expect("write read-only source");
+
+        let mtime = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000_000);
+        std::fs::File::open(&source)
+            .expect("open source")
+            .set_modified(mtime)
+            .expect("set source mtime");
+        std::fs::set_permissions(&source, std::fs::Permissions::from_mode(0o444))
+            .expect("make source read-only");
+
+        let dest = temp.path().join("merged");
+        materialize_layer_directories(&[LayerInput::existing(layer)], &dest)
+            .expect("materialize layer with read-only file");
+
+        let copied = dest.join("usr/share/zoneinfo/zone1970.tab");
+        let metadata = std::fs::metadata(&copied).expect("stat copied file");
+        assert_eq!(
+            std::fs::read_to_string(&copied).expect("read copied file"),
+            "tz data"
+        );
+        assert_eq!(
+            metadata.permissions().mode() & 0o777,
+            0o444,
+            "read-only mode preserved"
+        );
+        assert_eq!(
+            metadata.modified().expect("read copied mtime"),
+            mtime,
+            "source mtime preserved"
         );
     }
 }

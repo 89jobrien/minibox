@@ -815,6 +815,49 @@ pub fn test_e2e(sh: &Shell) -> Result<()> {
     Ok(())
 }
 
+/// Build -> push -> pull image round trip against an in-process registry.
+///
+/// The test binary starts its own in-memory OCI registry on an ephemeral
+/// localhost port, so no docker, container or external process is involved.
+pub fn test_e2e_image_build(sh: &Shell) -> Result<()> {
+    cmd!(
+        sh,
+        "cargo nextest run -p minibox --test image_build_roundtrip_e2e"
+    )
+    .run()
+    .context("image build round-trip e2e failed")?;
+    eprintln!("image build round-trip e2e passed");
+    Ok(())
+}
+
+/// Pull real third-party images, rebuild, push to an in-process registry and
+/// pull back. Needs network access to the upstream registries; `#[ignore]`d
+/// in the default suite, so `--run-ignored all` is passed here. Set
+/// `E2E_THIRDPARTY_LARGE=1` to include the multi-GB images.
+/// Build, push, pull, then boot the pulled image in a smolvm machine.
+/// Skips inside the test when `smolvm` is not on PATH.
+pub fn test_e2e_image_smolvm(sh: &Shell) -> Result<()> {
+    cmd!(
+        sh,
+        "cargo nextest run -p minibox --test image_smolvm_e2e --run-ignored all"
+    )
+    .run()
+    .context("smolvm image e2e failed")?;
+    eprintln!("smolvm image e2e passed");
+    Ok(())
+}
+
+pub fn test_e2e_image_thirdparty(sh: &Shell) -> Result<()> {
+    cmd!(
+        sh,
+        "cargo nextest run -p minibox --test image_thirdparty_e2e --run-ignored all"
+    )
+    .run()
+    .context("third-party image e2e failed")?;
+    eprintln!("third-party image e2e passed");
+    Ok(())
+}
+
 /// Guard for suites whose test binary is `#![cfg(target_os = "linux")]`.
 ///
 /// `crates/miniboxd/tests/system_tests.rs` carries that attribute at the crate

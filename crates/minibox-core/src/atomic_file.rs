@@ -1,0 +1,235 @@
+//! Crash-durable atomic file replacement.
+
+use anyhow::{Context, Result};
+use std::fs::{File, OpenOptions};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+/// Atomically replace `path` with `contents`, durably.
+///
+/// Writes the contents to a temporary file in the destination directory,
+/// `fsync`s it, renames it over `path`, and then `fsync`s the directory entry.
+/// A crash or power loss therefore leaves either the previous file or the
+/// complete new file at `path`, never a truncated one.
+///
+/// The resulting file is always owner-only (`0600` on Unix), regardless of the
+/// mode of any file it replaces, matching the daemon state files that contain
+/// PIDs and rootfs paths.
+///
+/// The temporary file lives in the destination's parent directory and is named
+/// `.minibox-atomic-{pid}-{uuid}.tmp`. A crash between create and rename leaks
+/// that file; nothing sweeps them, so they are harmless but never reclaimed.
+///
+/// # Errors
+///
+/// Returns an error when the temporary file cannot be created or written, when
+/// the rename fails, or when a required `fsync` fails. The final directory
+/// `fsync` runs after the rename, so an error from it means `path` already holds
+/// the new contents but the rename may not survive a crash.
+pub fn write_atomic(path: &Path, contents: &[u8]) -> Result<()> {
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .map_or_else(|| Path::new("."), |parent| parent);
+
+    let temporary = temporary_path(parent);
+    let result = write_and_replace(&temporary, path, parent, contents);
+    if result.is_err()
+        && let Err(error) = std::fs::remove_file(&temporary)
+        && error.kind() != std::io::ErrorKind::NotFound
+    {
+        tracing::warn!(
+            path = %temporary.display(),
+            error = %error,
+            "atomic_file: temporary file cleanup failed"
+        );
+    }
+    result
+}
+
+/// A unique file in `parent` so the final rename stays on one filesystem.
+fn temporary_path(parent: &Path) -> PathBuf {
+    parent.join(format!(
+        ".minibox-atomic-{}-{}.tmp",
+        std::process::id(),
+        uuid::Uuid::new_v4()
+    ))
+}
+
+fn write_and_replace(temporary: &Path, path: &Path, parent: &Path, contents: &[u8]) -> Result<()> {
+    let mut file = create_private_file(temporary)
+        .with_context(|| format!("create temporary file in {}", parent.display()))?;
+    file.write_all(contents)
+        .with_context(|| format!("write temporary file for {}", path.display()))?;
+    file.sync_all()
+        .with_context(|| format!("fsync temporary file for {}", path.display()))?;
+    drop(file);
+    std::fs::rename(temporary, path).with_context(|| format!("persist {}", path.display()))?;
+    sync_directory(parent)
+}
+
+#[cfg(unix)]
+fn create_private_file(path: &Path) -> std::io::Result<File> {
+    use std::os::unix::fs::OpenOptionsExt;
+
+    OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(path)
+}
+
+#[cfg(not(unix))]
+fn create_private_file(path: &Path) -> std::io::Result<File> {
+    OpenOptions::new().write(true).create_new(true).open(path)
+}
+
+/// `fsync` a directory so a rename inside it survives a crash.
+///
+/// Non-Unix platforms cannot open a directory for `fsync` (Windows returns
+/// access-denied), so this is a no-op there. On macOS a filesystem may reject
+/// directory `fsync` with `EINVAL`; that single case is tolerated because the
+/// rename is then as durable as the filesystem offers.
+#[cfg(unix)]
+fn sync_directory(parent: &Path) -> Result<()> {
+    let directory = std::fs::File::open(parent)
+        .with_context(|| format!("open directory {} for fsync", parent.display()))?;
+    match directory.sync_all() {
+        Ok(()) => Ok(()),
+        Err(error)
+            if cfg!(target_os = "macos") && error.kind() == std::io::ErrorKind::InvalidInput =>
+        {
+            Ok(())
+        }
+        Err(error) => Err(error).with_context(|| format!("fsync directory {}", parent.display())),
+    }
+}
+
+#[cfg(not(unix))]
+fn sync_directory(_parent: &Path) -> Result<()> {
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn writes_a_new_file() {
+        let dir = tempfile::TempDir::new().expect("tempdir");
+        let path = dir.path().join("state.json");
+
+        write_atomic(&path, b"first").expect("write");
+
+        assert_eq!(std::fs::read(&path).expect("read"), b"first");
+    }
+
+    #[test]
+    fn replaces_an_existing_file() {
+        let dir = tempfile::TempDir::new().expect("tempdir");
+        let path = dir.path().join("state.json");
+        std::fs::write(&path, b"old").expect("seed");
+
+        write_atomic(&path, b"new").expect("write");
+
+        assert_eq!(std::fs::read(&path).expect("read"), b"new");
+    }
+
+    #[test]
+    fn leaves_no_temporary_files_behind() {
+        let dir = tempfile::TempDir::new().expect("tempdir");
+        let path = dir.path().join("state.json");
+
+        write_atomic(&path, b"data").expect("write");
+
+        let entries: Vec<std::ffi::OsString> = std::fs::read_dir(dir.path())
+            .expect("read_dir")
+            .map(|entry| entry.expect("entry").file_name())
+            .collect();
+        assert_eq!(entries, vec![std::ffi::OsString::from("state.json")]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn result_is_owner_only() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::TempDir::new().expect("tempdir");
+        let path = dir.path().join("state.json");
+
+        write_atomic(&path, b"secret").expect("write");
+
+        let mode = std::fs::metadata(&path)
+            .expect("metadata")
+            .permissions()
+            .mode()
+            & 0o777;
+        assert_eq!(mode, 0o600, "state files must stay owner-only");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn overwriting_a_world_readable_file_tightens_it_to_owner_only() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::TempDir::new().expect("tempdir");
+        let path = dir.path().join("state.json");
+        std::fs::write(&path, b"old").expect("seed");
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).expect("chmod");
+
+        write_atomic(&path, b"new").expect("write");
+
+        let mode = std::fs::metadata(&path)
+            .expect("metadata")
+            .permissions()
+            .mode()
+            & 0o777;
+        assert_eq!(mode, 0o600);
+    }
+
+    #[test]
+    fn failure_leaves_old_content_and_no_temporary_files() {
+        let dir = tempfile::TempDir::new().expect("tempdir");
+        // A directory at the target makes the final rename fail after the
+        // temporary file was written, exercising the cleanup path.
+        let path = dir.path().join("target");
+        std::fs::create_dir(&path).expect("mkdir");
+        std::fs::write(path.join("keep"), b"old").expect("seed");
+
+        let result = write_atomic(&path, b"new");
+
+        assert!(result.is_err(), "rename over a directory must fail");
+        assert_eq!(std::fs::read(path.join("keep")).expect("read"), b"old");
+        let leftovers: Vec<_> = std::fs::read_dir(dir.path())
+            .expect("read_dir")
+            .map(|entry| entry.expect("entry").file_name())
+            .filter(|name| name != "target")
+            .collect();
+        assert!(leftovers.is_empty(), "temporary file leaked: {leftovers:?}");
+    }
+
+    #[test]
+    fn concurrent_writers_leave_one_complete_value() {
+        let dir = tempfile::TempDir::new().expect("tempdir");
+        let path = std::sync::Arc::new(dir.path().join("state.json"));
+
+        let handles: Vec<_> = (0..8)
+            .map(|n| {
+                let path = std::sync::Arc::clone(&path);
+                std::thread::spawn(move || {
+                    write_atomic(&path, format!("value-{n}").as_bytes()).expect("write");
+                })
+            })
+            .collect();
+        for handle in handles {
+            handle.join().expect("join");
+        }
+
+        let content = String::from_utf8(std::fs::read(&*path).expect("read")).expect("utf8");
+        assert!(
+            content.starts_with("value-"),
+            "unexpected content {content}"
+        );
+        assert_eq!(std::fs::read_dir(dir.path()).expect("read_dir").count(), 1);
+    }
+}

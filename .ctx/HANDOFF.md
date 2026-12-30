@@ -1,6 +1,6 @@
-# Handoff — minibox (20261216.220753)
+# Handoff — minibox (20261223.132739)
 
-**Branch:** develop | **Build:** clean | **Tests:** passed — CI green on develop @9485000b (CI, Stability Gates, Conformance, macOS, Merge, Protocol Drift); HEAD 16d7d3cb is docs-only handoff update
+**Branch:** develop | **Build:** clean | **Tests:** passing: minibox-core 412, minibox 361 (+1 skipped), xtask 370, macbox 59; cargo xtask verify green at 4c6a7afa
 
 ## Items
 
@@ -42,6 +42,7 @@
 | register-signing-key-required-signatures | P2 | open | register-signing-key-and-require-signatures |
 | investigate-promote-job-skip | P2 | open | investigate-merge-promote-job-skip |
 | release-branch-auto-delete | P2 | open | decide-release-branch-auto-delete |
+| land-open-prs | P2 | open | land-open-pull-requests |
 | restore-selfhosted-runner | P1 | blocked | restore-selfhosted-minibox-runner |
 | gh-473 | P2 | blocked | feat-xtask---squash-chain-branches-during-promotion |
 | gh-496 | P2 | blocked | feat-context---validate-readiness-claims-with-evidence |
@@ -49,6 +50,7 @@
 
 ## Log
 
+- 20261223.132739: Triage sweep and P1/P2 fixes: closed 9 already-resolved issues (#520 #522 #523 #525 #528 #529 #553 #554 #571); landed #525 run cleanup, #526 UID-range pool, and #590 durable atomic writes; refreshed derived docs; opened PRs #629 (#116 CI gates), #630 (#590), #631 (#524), and #632 (#521). [8752bb67, ebf7aced, 468fc94f, 5a1d47de, 70a3b90d, a1ebf424, 4c6a7afa, 16e3c70e, 163b3845, 0aabaef8, d70c93ea, c9c03d27]
 - 20261216.220753: Ran doob handoff sync linking 36 HANDOFF items; captured pending items as doob todos; closed duplicate GitHub issues #608-610 in favor of originals #507/#496/#473 and remapped doob gh-sync state to the originals.
 - 20261214.124119: Completed remote promotion to main (PRs #611/#612/#613/#614) and enabled sha_pinning_required; aligned labels, milestones, git-cliff, and issue templates; fixed five pre-existing CI gate failures on develop. [8162e3d5, 3598d2d3, f95303f2, 3c2046a5, dba7b611, fbed757d, d53dc45a, 45151623, f21b403d, 3de817cf, 9485000b, 3bd75db4]
 - 20261212.003915: Added minibox-decision clippy fixes; local taskit flow checks passed; remote promotion remains blocked. [7057f420, cd784b97, 607b59fa, e93f826f, f9370e72, 6a9be8ec]

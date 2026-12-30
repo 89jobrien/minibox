@@ -4,43 +4,79 @@ doctype: idea
 project: minibox
 status: draft
 created: 2026-05-29
-updated: 2026-05-29
+updated: 2026-12-29
 ---
 
 # Nested Container and Image Building Workflows
 
-Future roadmap for nested container execution and image building in
+Roadmap for nested container execution and image building in
 minibox. This document captures architecture, gaps, and priorities for
-six scenarios. All items are post-stabilization -- the v0.30.0
-freeze is active and no implementation should begin without explicit
-scope-change approval.
+six scenarios. It was written on 2026-05-29 against the v0.30.0
+stabilization freeze; the inventory and the status section below were
+re-checked against the code on 2026-12-29 (workspace v0.34.1). The
+per-scenario "What's missing" lists further down are the original
+2026-05 text and are partly superseded; see "Status as of 2026-12-29".
 
-Current non-goals that overlap with this design: rootless/user-namespace
-support, Kubernetes integration. Promoting these to goals is a
-prerequisite for scenarios 1-4.
+Original non-goals that overlapped with this design: rootless/user-namespace
+support, Kubernetes integration. User-namespace support has since landed
+(see the inventory); Kubernetes integration remains a non-goal.
 
 ---
 
-## Capability inventory (what exists today)
+## Capability inventory (re-checked 2026-12-29)
+
+Paths are under `crates/minibox/src/` unless noted.
 
 | Capability                     | Status    | Location                              |
 | ------------------------------ | --------- | ------------------------------------- |
 | PID/mount/UTS/IPC/net NS       | Yes       | `container/namespace.rs`              |
-| User namespace (CLONE_NEWUSER) | **No**    | Flag exists in BackendCapability only |
+| User namespace (CLONE_NEWUSER) | Yes       | `container/namespace.rs`, `container/process.rs` (`UidMapping`, parent-written `uid_map`/`gid_map`) |
 | cgroup v2 resource limits      | Yes       | `adapters/limiter.rs`                 |
-| cgroup delegation              | **No**    | --                                    |
+| cgroup delegation              | Partial   | `cgroup.subtree_control` inside the DinD wrapper script, `daemon/handler/run/dind.rs`; not a general container option |
 | Overlay filesystem             | Yes       | `adapters/filesystem.rs`              |
-| Nested overlay (overlay-on-overlay) | **No** | Kernel 5.11+ supports it            |
-| Image build (Dockerfile)       | Partial   | `adapters/builder.rs` (FROM/RUN/ENV/CMD) |
+| Nested overlay options (`metacopy`, `redirect_dir`, `userxattr`) | **No** | Not found in any `.rs` file |
+| Image build (Dockerfile)       | Yes       | `adapters/builder.rs`: FROM, RUN, COPY, ADD, ENV, ARG, WORKDIR, CMD, ENTRYPOINT, USER, LABEL, EXPOSE, VOLUME, HEALTHCHECK; multi-stage copy; `.dockerignore` (`adapters/builder/dockerignore.rs`) |
 | Container commit               | Yes       | `adapters/commit.rs`                  |
 | Image push                     | Yes       | domain trait, native/colima adapters  |
 | Bridge networking              | Yes       | `adapters/network/bridge.rs`          |
-| Port forwarding                | **No**    | --                                    |
-| Bind mounts                    | Yes       | native only                           |
-| Privileged mode                | Yes       | native only                           |
+| Port forwarding                | Partial   | `apply_port_mappings` (iptables DNAT) in `adapters/network/bridge.rs`; the capability matrix still reports `PortForwarding` as N on all seven adapters |
+| Bind mounts                    | Yes       | native only, gated by `MINIBOX_ALLOW_BIND_MOUNTS` |
+| Privileged mode                | Yes       | native only, gated by `MINIBOX_ALLOW_PRIVILEGED` |
+| Docker-in-Docker (`mbx run --dind`) | Yes  | `daemon/handler/run/dind.rs`, gated by `MINIBOX_ALLOW_DIND`; requires `--privileged` |
+| Nesting depth limit            | Yes       | optional max depth in `miniboxd/src/config.rs` |
 | /proc and /sys masking         | Partial   | procfs mounted, no sysfs emulation    |
-| Seccomp BPF                    | **No**    | --                                    |
-| ID-mapped mounts               | **No**    | Kernel 5.12+ required                 |
+| Seccomp BPF                    | Partial   | coarse mount-interception filter only, `container/mount_seccomp.rs`; no general profile or `SeccompProvider` |
+| ID-mapped mounts               | Yes       | `kernel_supports_idmapped_mounts` (`minibox-domain/src/filesystem.rs`), `preflight_idmapped_mounts` (`container/filesystem.rs`) |
+
+---
+
+## Status as of 2026-12-29
+
+The scenario sections below keep their original 2026-05 analysis.
+What has changed since:
+
+- **Scenario 5 (image building): largely done.** COPY, ADD, WORKDIR,
+  ENTRYPOINT, ARG, EXPOSE, LABEL, USER and VOLUME are parsed and
+  applied to the OCI config; HEALTHCHECK is stored as raw text in the
+  config rather than as a structured OCI healthcheck. Multi-stage
+  `COPY --from` resolves stages by index or alias, and
+  `.dockerignore` is honored. An e2e suite exercises build, commit,
+  push, pull and run with digest equality. Not verified: whether a
+  content-addressed per-instruction build cache exists (only a
+  base-image cache-key normalization test was found). BuildKit-style
+  mounts remain out of scope.
+- **Scenarios 1, 2, 4 (DinM, MinM, DinD): partly done.** User
+  namespaces, ID-mapped mounts, a DinD run mode with its own policy
+  gate, and a nesting-depth limit exist. Still missing: general cgroup
+  delegation outside the DinD wrapper, nested-overlay mount options,
+  a general seccomp profile, volume management and container labels
+  (item 3 and 4 of scenario 4 were not re-checked).
+- **Scenario 3 (KinM): unchanged.** DNAT port mapping exists in the
+  bridge adapter but is not exposed as a capability; DNS injection and
+  systemd-in-container support were not found.
+- **Scenario 6 (MinD): partly done.** A root `Dockerfile` exists; its
+  contents and the proot rename/generalization were not re-checked.
+  The `gke` adapter still carries the proot path.
 
 ---
 
@@ -534,19 +570,20 @@ implemented as shared infrastructure.
 
 ## Implementation priority summary
 
-| Priority | Scenario           | Depends on         | Effort |
-| -------- | ------------------ | ------------------ | ------ |
-| 1        | Image building (5) | Nothing            | Medium |
-| 2        | MinD (6)           | Nothing            | Low    |
-| 3        | DinD via Minibox (4) | User NS, cgroup  | High   |
-| 4        | DinM (1)           | User NS, cgroup    | High   |
-| 5        | KinM (3)           | DinM + networking  | Very high |
-| 6        | MinM (2)           | DinM               | Low (after DinM) |
+Original 2026-05 ordering, with current state added:
 
-Image building and MinD can proceed independently and immediately
-after the stabilization freeze lifts. They require no changes to
-the non-goals list. Scenarios 1, 3, and 4 require promoting user
-namespace support from non-goal to goal.
+| Priority | Scenario           | Depends on         | Effort | State (2026-12-29) |
+| -------- | ------------------ | ------------------ | ------ | ------------------ |
+| 1        | Image building (5) | Nothing            | Medium | Largely done; build cache unverified |
+| 2        | MinD (6)           | Nothing            | Low    | Partly done (Dockerfile exists) |
+| 3        | DinD via Minibox (4) | User NS, cgroup  | High   | Partly done (`--dind`, userns) |
+| 4        | DinM (1)           | User NS, cgroup    | High   | Partly done |
+| 5        | KinM (3)           | DinM + networking  | Very high | Not started |
+| 6        | MinM (2)           | DinM               | Low (after DinM) | Not started; depth limit exists |
+
+User namespace support is no longer a non-goal. Remaining shared
+infrastructure: general cgroup delegation, a general seccomp profile,
+nested-overlay options, and exposing port forwarding as a capability.
 
 ---
 

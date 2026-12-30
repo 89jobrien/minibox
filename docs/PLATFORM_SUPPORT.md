@@ -3,21 +3,21 @@
 This document summarizes which minibox adapters work on which platforms and what
 capabilities each adapter provides. It is written for end users of minibox.
 
-Last updated: 2026-09-29
+Last updated: 2026-12-30
 
 ---
 
 ## Quick Reference
 
-| Adapter  | macOS | Linux | Windows | Status       | Use when...                           |
-| -------- | :---: | :---: | :-----: | ------------ | ------------------------------------- |
-| `smolvm` |  Yes  |  Yes  |   No    | Experimental | Preferred Unix default when available |
-| `krun`   |  Yes  |  Yes  |   No    | Experimental | Fallback when `smolvm` is not on PATH |
-| `native` |  No   |  Yes  |   No    | Production   | Linux with root, full isolation       |
-| `gke`    |  No   |  Yes  |   No    | Production   | Unprivileged GKE pods                 |
-| `colima` |  Yes  |  Yes  |   No    | Experimental | Colima/Lima VM environment            |
-| `vz`     |  Yes  |  No   |   No    | Blocked      | Opt-in VZ build; VM boot is blocked   |
-| `winbox` |  No   |  No   | (stub)  | Stub         | Not yet functional                    |
+| Adapter  | macOS | Linux | Windows | Status       | Use when...                                  |
+| -------- | :---: | :---: | :-----: | ------------ | -------------------------------------------- |
+| `smolvm` |  Yes  |  Yes  |   No    | Experimental | Preferred Unix default when available        |
+| `krun`   |  Yes  |  Yes  |   No    | Experimental | Fallback when `smolvm` is not on PATH        |
+| `native` |  No   |  Yes  |   No    | Production   | Linux with root, full isolation              |
+| `gke`    |  No   |  Yes  |   No    | Production   | Unprivileged GKE pods                        |
+| `colima` |  Yes  |  Yes  |   No    | Experimental | Colima/Lima VM environment                   |
+| `vz`     |  Yes  |  No   |   No    | Experimental | Opt-in; `vz` feature, entitlement, EFI image |
+| `winbox` |  No   |  No   | (stub)  | Stub         | Not yet functional                           |
 
 ---
 
