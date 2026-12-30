@@ -79,10 +79,6 @@ impl OverlayEnv {
         self.container_dir.join("scratch").join("upper")
     }
 
-    fn work(&self) -> PathBuf {
-        self.container_dir.join("scratch").join("work")
-    }
-
     /// Unmount. Borrowed rather than consuming so a test can still inspect
     /// the merged dir afterwards to assert it is empty rather than mounted.
     fn teardown(&self) {
@@ -90,16 +86,6 @@ impl OverlayEnv {
             .cleanup(&self.container_dir)
             .expect("unwrap in test");
     }
-}
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-/// Populate `dir` with a minimal fake image layer (`bin/sh` empty file).
-fn fake_layer(dir: &std::path::Path) {
-    fs::create_dir_all(dir.join("bin")).expect("unwrap in test");
-    fs::write(dir.join("bin").join("sh"), b"").expect("unwrap in test");
 }
 
 // ---------------------------------------------------------------------------
