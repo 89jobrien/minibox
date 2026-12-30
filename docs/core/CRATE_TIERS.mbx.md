@@ -4,7 +4,7 @@ doctype: CRATE_TIERS
 project: mbx
 status: active
 created: 2026-06-13
-updated: 2026-12-22
+updated: 2026-12-29
 sources:
   - Cargo.toml
   - crates/minibox-domain
@@ -35,7 +35,7 @@ This document classifies every crate in the minibox workspace by support tier,
 defines ownership, and sets the stabilization policy that governs adding new
 crates and wiring new adapter suites.
 
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
 > Verified 2026-12-12 against `fbed757d`/`d53dc45a` and the `minibox-decision` equality derive:
 > no crate moves tiers — the `minibox`/`miniboxd` fixes are internal and the derive is additive.
@@ -45,6 +45,15 @@ Last updated: 2026-12-29
 >
 > Re-checked 2026-12-23 for #521: cgroup isolation tests now skip with a clear harness
 > requirement instead of a misleading EBUSY; no crate tier change.
+>
+> Re-checked 2026-12-22 for #590: no crate moves tiers; `atomic_file` is a module
+> within `minibox-core`.
+>
+> Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
+>
+> Re-checked 2026-12-29 for #630 review: No crate changes tier: the #630 review moved daemon state and trace writes into `spawn_blocking` inside `minibox`.
+>
+> Re-checked 2026-12-29 for the image round-trip e2e suites: new `minibox` integration tests (`axum` added as a dev-dependency only) plus two adapter fixes, push now uploads the config blob and commit keeps layer mtimes on read-only files. No crate changes tier.
 
 See also: `docs/core/SUPPORT_TIERS.mbx.md` (support commitment level — Tier 1 Production /
 Tier 2 Experimental / Tier 3 Stub — SLA, CI coverage, breaking-change policy).

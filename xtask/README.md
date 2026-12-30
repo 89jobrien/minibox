@@ -16,6 +16,9 @@ cargo xtask test krun-conformance
 cargo xtask test property       # property-based tests (any platform)
 cargo xtask test integration    # cgroup + integration tests (Linux, root)
 cargo xtask test e2e            # protocol e2e tests (any platform)
+cargo xtask test e2e-image-build      # Dockerfile build/push/pull round trip (in-process registry, any platform)
+cargo xtask test e2e-image-thirdparty # third-party images; network, ollama/home-assistant need E2E_THIRDPARTY_LARGE=1
+cargo xtask test e2e-image-smolvm     # run a pulled image in smolvm; network, smolvm on PATH
 cargo xtask test system-suite   # full-stack tests (Linux, root, cgroups v2)
 cargo xtask test sandbox        # sandbox contract tests (Linux, root, Docker Hub)
 cargo xtask coverage-check    # llvm-cov minibox; fail if handler/ functions fall below 80%

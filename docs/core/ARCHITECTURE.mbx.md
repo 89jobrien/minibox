@@ -4,7 +4,7 @@ doctype: ARCHITECTURE
 project: mbx
 status: active
 created: 2026-05-06
-updated: 2026-12-22
+updated: 2026-12-29
 sources:
   - Cargo.toml
   - crates/minibox-domain
@@ -41,6 +41,15 @@ generated: 2026-09-16
 >
 > Re-checked 2026-12-23 for #521: cgroup isolation tests now skip with a clear harness
 > requirement instead of a misleading EBUSY; dependency rings unchanged.
+>
+> Re-checked 2026-12-22 for #590: the new `minibox-core::atomic_file` module owns
+> crash-durable writes; dependency rings unchanged.
+>
+> Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
+>
+> Re-checked 2026-12-29 for #630 review: Daemon state and pipeline trace persistence call `write_atomic` from `spawn_blocking`, keeping blocking file I/O off the async runtime; dependency rings are unchanged.
+>
+> Re-checked 2026-12-29 for the image round-trip e2e suites: new `minibox` integration tests (`axum` added as a dev-dependency only) plus two adapter fixes, push now uploads the config blob and commit keeps layer mtimes on read-only files. Dependency rings are unchanged.
 
 > Generated 2026-04-27 from automated codebase analysis.
 > Updated 2026-05-05: crate count, version, dep graph, default adapter, protocol counts.

@@ -131,5 +131,14 @@ cargo xtask test integration
 cargo xtask test sandbox
 ```
 
+The image build/push/pull round trip runs on any platform against an in-process OCI registry
+(`tests/common/mem_registry.rs`), with no docker:
+
+```bash
+cargo xtask test e2e-image-build
+cargo xtask test e2e-image-thirdparty   # opt-in, needs network
+cargo xtask test e2e-image-smolvm       # opt-in, needs network and smolvm
+```
+
 After adapter or dependency-wiring changes, also run `cargo xtask architecture` and the relevant
 conformance suite.

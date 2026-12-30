@@ -1,3 +1,18 @@
+---
+title: mbx-VERIFIABLE_EXECUTION
+doctype: VERIFIABLE_EXECUTION
+project: mbx
+status: active
+created: 2026-12-29
+updated: 2026-12-29
+sources:
+  - crates/minibox-domain/src/execution_manifest.rs
+  - crates/minibox-domain/src/execution_policy.rs
+  - crates/minibox/src/daemon/handler/manifest.rs
+  - crates/minibox-core/src/protocol.rs
+  - crates/mbx/src/commands/manifest.rs
+---
+
 # Verifiable Execution Manifests
 
 This document describes the execution manifest format, how manifests are
@@ -8,7 +23,7 @@ manifests for completed container runs.
 
 Every container run produces an `ExecutionManifest` — a JSON document
 that captures every measured input to the run. The canonical Rust type
-lives in `minibox-core/src/domain/execution_manifest.rs`.
+lives in `minibox-domain/src/execution_manifest.rs`.
 
 ### Top-Level Fields
 
@@ -120,7 +135,7 @@ Two daemon protocol requests operate on manifests:
 ## 4. Execution Policy
 
 `ExecutionPolicy` (defined in
-`minibox-core/src/domain/execution_policy.rs`) evaluates a manifest
+`minibox-domain/src/execution_policy.rs`) evaluates a manifest
 against a rule set. Policy rules can constrain:
 
 - Allowed/denied image name patterns
@@ -233,8 +248,8 @@ assert_eq!(computed.to_string(), stored);
 
 ## References
 
-- Type definitions: `crates/minibox-core/src/domain/execution_manifest.rs`
-- Policy engine: `crates/minibox-core/src/domain/execution_policy.rs`
+- Type definitions: `crates/minibox-domain/src/execution_manifest.rs`
+- Policy engine: `crates/minibox-domain/src/execution_policy.rs`
 - Protocol requests: `GetManifest`, `VerifyManifest` in
   `crates/minibox-core/src/protocol.rs`
-- Architecture overview: [`docs/core/ARCHITECTURE.mbx.md`](../core/ARCHITECTURE.mbx.md)
+- Architecture overview: [`docs/core/ARCHITECTURE.mbx.md`](ARCHITECTURE.mbx.md)

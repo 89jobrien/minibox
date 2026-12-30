@@ -132,32 +132,9 @@ impl StateRepository for JsonFileRepository {
     fn save_containers(&self, containers: &HashMap<String, ContainerRecord>) -> anyhow::Result<()> {
         let json = serde_json::to_string_pretty(containers)
             .map_err(|e| anyhow::anyhow!("failed to serialise state: {e}"))?;
-
-        let tmp_path = self.path.with_extension("json.tmp");
-        std::fs::write(&tmp_path, &json).map_err(|e| {
-            anyhow::anyhow!("failed to write state file {}: {}", tmp_path.display(), e)
-        })?;
-
-        // SECURITY: Restrict state file to owner-only.
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            const OWNER_RW_PERMS: u32 = 0o600;
-            let permissions = std::fs::Permissions::from_mode(OWNER_RW_PERMS);
-            if let Err(e) = std::fs::set_permissions(&tmp_path, permissions) {
-                warn!("failed to set state file permissions: {}", e);
-            }
-        }
-
-        std::fs::rename(&tmp_path, &self.path).map_err(|e| {
-            anyhow::anyhow!(
-                "failed to rename {} → {}: {}",
-                tmp_path.display(),
-                self.path.display(),
-                e
-            )
-        })?;
-        Ok(())
+        // SECURITY: the helper creates the file owner-only; state contains PIDs
+        // and rootfs paths that should not be world-readable.
+        minibox_core::atomic_file::write_atomic(&self.path, json.as_bytes())
     }
 }
 
@@ -475,8 +452,9 @@ impl DaemonState {
     ///
     /// When a [`StateRepository`] was injected via [`with_repository`], all
     /// writes go through `save_containers` on that port.  Otherwise the
-    /// default file-based path is used: serialise to pretty-printed JSON,
-    /// write to a `.json.tmp` sibling, then atomically rename.  Failures are
+    /// default file-based path is used: serialise to pretty-printed JSON and
+    /// hand it to `write_atomic` (unique 0600 temp file, fsync, rename, then
+    /// directory fsync).  Failures are
     /// logged as warnings but do not propagate — state writes are best-effort
     /// and must not crash the daemon.
     async fn save_to_disk(&self) {
@@ -484,7 +462,7 @@ impl DaemonState {
 
         if let Some(repo) = &self.repository {
             if let Err(e) = repo.save_containers(&map) {
-                warn!(error = ?e, "state: repository save failed");
+                warn!(error = %format!("{e:#}"), "state: repository save failed");
             }
             return;
         }
@@ -492,35 +470,33 @@ impl DaemonState {
         let json = match serde_json::to_string_pretty(&*map) {
             Ok(j) => j,
             Err(e) => {
-                warn!("failed to serialise state: {}", e);
+                warn!(error = %e, "state: serialise failed");
                 return;
             }
         };
         drop(map); // release lock before I/O
 
-        let tmp_path = self.state_file.with_extension("json.tmp");
-        if let Err(e) = std::fs::write(&tmp_path, &json) {
-            warn!("failed to write state file {}: {}", tmp_path.display(), e);
-            return;
-        }
-        // SECURITY: Restrict state file to owner-only. Contains PIDs and
-        // rootfs paths that should not be world-readable.
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            const OWNER_RW_PERMS: u32 = 0o600;
-            let permissions = std::fs::Permissions::from_mode(OWNER_RW_PERMS);
-            if let Err(e) = std::fs::set_permissions(&tmp_path, permissions) {
-                warn!("failed to set state file permissions: {}", e);
-            }
-        }
-        if let Err(e) = std::fs::rename(&tmp_path, &self.state_file) {
-            warn!(
-                "failed to rename {} → {}: {}",
-                tmp_path.display(),
-                self.state_file.display(),
-                e
-            );
+        // SECURITY: the helper creates the file owner-only; state contains PIDs
+        // and rootfs paths that should not be world-readable.
+        // The write fsyncs the file and directory, so run it off the async workers.
+        let path = self.state_file.clone();
+        let write_path = path.clone();
+        let result = tokio::task::spawn_blocking(move || {
+            minibox_core::atomic_file::write_atomic(&write_path, json.as_bytes())
+        })
+        .await;
+        match result {
+            Ok(Ok(())) => {}
+            Ok(Err(e)) => warn!(
+                path = %path.display(),
+                error = %format!("{e:#}"),
+                "state: persist failed"
+            ),
+            Err(e) => warn!(
+                path = %path.display(),
+                error = %e,
+                "state: persist task failed"
+            ),
         }
     }
 

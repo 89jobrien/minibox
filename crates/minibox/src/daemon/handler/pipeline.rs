@@ -261,17 +261,28 @@ pub async fn handle_pipeline(
             let id_for_store = container_id.clone();
             let pipeline_for_store = pipeline_path.clone();
             let trace_for_store = trace.clone();
-            if let Err(e) = store.store(
-                &id_for_store,
-                &pipeline_for_store,
-                &trace_for_store,
-                exit_code,
-            ) {
-                warn!(
+            // The store write fsyncs; run it off the async workers.
+            let stored = tokio::task::spawn_blocking(move || {
+                store.store(
+                    &id_for_store,
+                    &pipeline_for_store,
+                    &trace_for_store,
+                    exit_code,
+                )
+            })
+            .await;
+            match stored {
+                Ok(Ok(())) => {}
+                Ok(Err(e)) => warn!(
                     container_id = %container_id,
                     error = ?e,
                     "handle_pipeline: failed to store trace (non-fatal)"
-                );
+                ),
+                Err(e) => warn!(
+                    container_id = %container_id,
+                    error = %e,
+                    "handle_pipeline: trace store task failed (non-fatal)"
+                ),
             }
         }
 

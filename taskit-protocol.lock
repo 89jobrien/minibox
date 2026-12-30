@@ -15,7 +15,7 @@
     {
       "name": "minibox-core-trace",
       "path": "crates/minibox-core/src/trace.rs",
-      "hash": "f5b4bf3f43b4dabd2812ddeac6a2be3c519b0e9d088a1ed6cd2e0a0053b53858"
+      "hash": "bbf2b6ef5be0f6962fe3891144f3c00b7e581f87af5e4ef622aa53681803104b"
     },
     {
       "name": "minibox-core-typestate",
