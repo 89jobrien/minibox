@@ -89,7 +89,29 @@ name = "conformance_push"
 path = "tests/conformance_push.rs"
 required-features = ["registry"]
 
+[[test]]
+name = "image_roundtrip_e2e"
+path = "tests/image_roundtrip_e2e.rs"
+required-features = ["registry"]
+
+[[test]]
+name = "image_build_roundtrip_e2e"
+path = "tests/image_build_roundtrip_e2e.rs"
+required-features = ["registry"]
+
+[[test]]
+name = "image_thirdparty_e2e"
+path = "tests/image_thirdparty_e2e.rs"
+required-features = ["registry"]
+
+[[test]]
+name = "image_smolvm_e2e"
+path = "tests/image_smolvm_e2e.rs"
+required-features = ["registry"]
+
 [dev-dependencies]
+# In-process OCI registry for the image e2e tests (tests/common/mem_registry.rs).
+axum = { workspace = true }
 proptest = "1"
 rstest = { workspace = true }
 wiremock = { workspace = true }

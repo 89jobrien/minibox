@@ -369,6 +369,15 @@ fn cmd_test(sh: &Shell, root: &std::path::Path) -> Result<()> {
         eprintln!("  quickcheck        quickcheck property tests");
         eprintln!("  integration       cgroup + integration tests (Linux, root)");
         eprintln!("  e2e               protocol e2e tests (any platform)");
+        eprintln!(
+            "  e2e-image-build   build+push+pull round trip (in-process registry, no docker)"
+        );
+        eprintln!(
+            "  e2e-image-thirdparty  pull real third-party images, push/pull via in-process registry (network)"
+        );
+        eprintln!(
+            "  e2e-image-smolvm  build+push+pull, then run the pulled image in smolvm (network, smolvm)"
+        );
         eprintln!("  system-suite      full-stack system tests (Linux, root)");
         eprintln!("  sandbox           sandbox contract tests (Linux, root)");
         eprintln!("  gke-profile       GKE profile unit tests");
@@ -388,6 +397,9 @@ fn dispatch_test(sh: &Shell, root: &std::path::Path, suite: &str) -> Result<()> 
         "quickcheck" => gates::test_quickcheck(sh),
         "integration" => gates::test_integration(sh),
         "e2e" => gates::test_e2e(sh),
+        "e2e-image-build" => gates::test_e2e_image_build(sh),
+        "e2e-image-thirdparty" => gates::test_e2e_image_thirdparty(sh),
+        "e2e-image-smolvm" => gates::test_e2e_image_smolvm(sh),
         "system-suite" | "e2e-suite" => gates::test_system_suite(sh),
         "sandbox" => gates::test_sandbox(sh),
         "gke-profile" => gates::test_gke_profile(sh),

@@ -85,6 +85,18 @@ else
 fi
 """
 
+[tasks.e2e-image-build]
+description = "Build -> push -> pull round trip against an in-process registry (no docker)"
+run = "cargo xtask test e2e-image-build"
+
+[tasks.e2e-image-thirdparty]
+description = "Pull real third-party images (redis; E2E_THIRDPARTY_LARGE=1 adds chroma, ollama, home-assistant), push/pull via in-process registry (needs network)"
+run = "cargo xtask test e2e-image-thirdparty"
+
+[tasks.e2e-image-smolvm]
+description = "Build -> push -> pull, then boot the pulled image in a smolvm machine (needs network and smolvm on PATH)"
+run = "cargo xtask test e2e-image-smolvm"
+
 [tasks.kani-quick]
 description = "Run fast Kani proofs only (skips slow parse_volume harnesses)"
 run = "scripts/kani-quick.sh"
