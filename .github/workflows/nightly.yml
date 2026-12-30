@@ -125,7 +125,7 @@ jobs:
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
       - uses: taiki-e/install-action@6c6fd71fe4fb72c3697d269963d0e15df8adedad # v2.85.10
         with:
-          tool: cargo-nextest
+          tool: cargo-nextest,cargo-llvm-cov
       - name: cargo xtask coverage-check
         run: cargo xtask coverage-check
 

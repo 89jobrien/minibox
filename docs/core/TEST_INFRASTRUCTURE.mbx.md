@@ -37,6 +37,8 @@ generated: 2026-09-16
 > Re-verified 2026-12-22 against `a1ebf424`: added five inline allocator tests in
 > `minibox-core::uid_range` and one inline regression test for post-spawn run cleanup; no suite
 > or workflow change.
+> Re-checked 2026-12-22 for #116: CI now has an all-targets Linux compile check and a handler
+> coverage gate (`cargo xtask coverage-check`, 80% threshold).
 >
 > Re-checked 2026-12-23 for #521: cgroup isolation tests now check the move-back cgroup
 > before moving the test process and skip with a clear harness requirement under raw
@@ -64,6 +66,22 @@ generated: 2026-09-16
 > `mbx` CLI conformance resolves its binary with `cargo_bin_cmd!` so it runs under
 > nextest, and build-capability conformance is tracked in
 > `crates/minibox-testsuite/src/build_capability.rs`.
+>
+> Re-checked 2026-12-29 for #629: a test-only change in `crates/miniboxd` (an unused `mut` removed from `sandbox_concurrent_runs_isolated`); no runtime, crate, or tier changes.
+>
+> Re-checked 2026-12-29 for #629: CI now compiles test targets with `--all-features`, and the nightly coverage job installs `cargo-nextest` alongside `cargo-llvm-cov`.
+>
+> Re-checked 2026-12-29 for #629: the all-targets build exposed a stale `ContainerSpawnConfig` initializer in the `crates/minibox-bench` `linux_spawn` bench (added `uid_range_mode`), and `crates/minibox` `legacy_glob_matches_at` was collapsed into one boolean expression for clippy; no behavior, crate, or tier changes.
+>
+> Re-checked 2026-12-29 for #629: `crates/minibox` gained a `serial_test` dev-dependency so the `native_adapter_isolation_tests` target compiles under the all-targets build; test-only, no runtime, crate, or tier changes.
+>
+> Re-checked 2026-12-29 for #629: the `dind_resource_limits` test in `crates/minibox` was updated to the current async `ImageGarbageCollector::prune` port so it compiles under the all-targets build; test-only, no runtime, crate, or tier changes.
+>
+> Re-checked 2026-12-29 for #629: `dind_resource_limits` test setup now builds the full `HandlerDependencies` (policy, execution policy, checkpoint, event source, metrics) so it compiles under the all-targets build; test-only, no runtime, crate, or tier changes.
+>
+> Re-checked 2026-12-29 for #629: `dind_resource_limits` test registry router now has an explicit override type so it compiles under the all-targets build; test-only, no runtime, crate, or tier changes.
+>
+> Re-checked 2026-12-29 for #629: removed unused `work` and `fake_layer` helpers from the Linux-only `native_adapter_isolation_tests` so it builds warning-free under `-D warnings`; test-only, no runtime, crate, or tier changes.
 >
 > Re-checked 2026-12-29 for #632: a test-only change in `crates/minibox` (`native_adapter_isolation_tests.rs` now skips when `cgroup.subtree_control` would make a process move fail with EBUSY); no runtime, crate, or tier changes.
 

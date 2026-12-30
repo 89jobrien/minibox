@@ -172,7 +172,7 @@ fn sandbox_concurrent_runs_isolated() {
     let mut sb = sandbox();
 
     // Spawn two containers that each write a unique value, sleep, then read it back
-    let mut child_a = sb.spawn_container(
+    let child_a = sb.spawn_container(
         "alpine",
         &["sh", "-c", "echo AAA > /tmp/id && sleep 1 && cat /tmp/id"],
     );

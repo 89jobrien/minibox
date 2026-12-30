@@ -55,9 +55,8 @@ use minibox::adapters::mocks::{
     MockFilesystem, MockLimiter, MockNetwork, MockRegistry, MockRuntime,
 };
 use minibox::daemon::handler::{
-    self, BuildDeps, EventDeps, ExecDeps, HandlerDependencies, ImageDeps, LifecycleDeps,
+    BuildDeps, EventDeps, ExecDeps, HandlerDependencies, ImageDeps, LifecycleDeps,
 };
-use minibox::daemon::state::DaemonState;
 use minibox_core::adapters::HostnameRegistryRouter;
 use minibox_core::domain::{DynImageRegistry, ResourceConfig};
 use std::sync::Arc;
@@ -96,7 +95,7 @@ fn setup_handler_dependencies(temp_dir: &TempDir) -> Arc<HandlerDependencies> {
         image: ImageDeps {
             registry_router: Arc::new(HostnameRegistryRouter::new(
                 mock_registry.clone() as DynImageRegistry,
-                [],
+                Vec::<(String, DynImageRegistry)>::new(),
             )),
             image_loader: Arc::new(minibox::daemon::handler::NoopImageLoader),
             image_gc: Arc::new(NoopImageGc),
@@ -123,18 +122,34 @@ fn setup_handler_dependencies(temp_dir: &TempDir) -> Arc<HandlerDependencies> {
         },
         events: EventDeps {
             event_sink: Arc::new(minibox_core::events::NoopEventSink),
+            event_source: Arc::new(minibox_core::events::BroadcastEventBroker::new()),
+            metrics: Arc::new(minibox::daemon::telemetry::NoOpMetricsRecorder::new()),
         },
+        policy: minibox::daemon::handler::ContainerPolicy {
+            allow_bind_mounts: true,
+            allow_privileged: true,
+            ..Default::default()
+        },
+        execution_policy: None,
+        checkpoint: std::sync::Arc::new(minibox_core::domain::NoopVmCheckpoint),
     })
 }
 
 // No-op image GC for test setup
 struct NoopImageGc;
-impl minibox_core::domain::ImageGarbageCollector for NoopImageGc {
-    fn prune_unused_layers(
+
+#[async_trait::async_trait]
+impl minibox_core::image::gc::ImageGarbageCollector for NoopImageGc {
+    async fn prune(
         &self,
-        _image_store: &minibox_core::image::ImageStore,
-    ) -> Result<(), minibox_core::domain::ImageGcError> {
-        Ok(())
+        dry_run: bool,
+        _in_use: &[String],
+    ) -> anyhow::Result<minibox_core::image::gc::PruneReport> {
+        Ok(minibox_core::image::gc::PruneReport {
+            removed: vec![],
+            freed_bytes: 0,
+            dry_run,
+        })
     }
 }
 
@@ -262,6 +277,7 @@ async fn resource_limits_applied_on_nested_container_start() {
     let parent_cgroup = limiter
         .create("test_parent", &parent_config)
         .expect("failed to create parent cgroup");
+    assert!(!parent_cgroup.is_empty(), "cgroup path must not be empty");
 
     // Simulate adding a process to the parent cgroup
     let test_pid = 1001u32;
