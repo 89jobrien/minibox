@@ -43,6 +43,9 @@ Last updated: 2026-12-30
 > Re-verified 2026-12-22 against `a1ebf424`: no crate moves tiers; the uid-range allocator
 > extraction is a module-level move within `minibox-core`.
 >
+> Re-checked 2026-12-23 for #521: cgroup isolation tests now skip with a clear harness
+> requirement instead of a misleading EBUSY; no crate tier change.
+>
 > Re-checked 2026-12-22 for #590: no crate moves tiers; `atomic_file` is a module
 > within `minibox-core`.
 >
@@ -61,6 +64,8 @@ Tier 2 Experimental / Tier 3 Stub — SLA, CI coverage, breaking-change policy).
 > (e.g. `winbox`); an Experimental crate architecturally may still receive best-effort (Tier 2)
 > support. When in doubt, this document answers "where does this code live?"; SUPPORT_TIERS
 > answers "what guarantees does it carry?"
+>
+> Re-checked 2026-12-29 for #632: a test-only change in `crates/minibox` (`native_adapter_isolation_tests.rs` now skips when `cgroup.subtree_control` would make a process move fail with EBUSY); no runtime, crate, or tier changes.
 
 ---
 

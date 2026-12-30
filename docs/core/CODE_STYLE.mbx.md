@@ -35,6 +35,11 @@ generated: 2026-09-16
 > Re-verified 2026-12-22 against `a1ebf424`: workspace layout list now includes
 > `minibox-decision` and `minibox-signpost`; no style rule changes.
 >
+> Re-checked 2026-12-23 for #521: cgroup isolation tests now skip with a clear harness
+> requirement instead of a misleading EBUSY; no style rule changes.
+>
+> Re-checked 2026-12-29 for #632: a test-only change in `crates/minibox` (`native_adapter_isolation_tests.rs` now skips when `cgroup.subtree_control` would make a process move fail with EBUSY); no runtime, crate, or tier changes.
+>
 > Re-checked 2026-12-29 for #590: the daemon state, snapshot, and context-output writers now
 > use `minibox-core::atomic_file::write_atomic` (std `OpenOptions` + `rename`, no `tempfile`).
 > Hand-rolled temp-file + rename writes remain in `mbx/src/commands/upgrade.rs` and

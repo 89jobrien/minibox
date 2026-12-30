@@ -37,6 +37,10 @@ generated: 2026-09-16
 > Re-verified 2026-12-22 against `a1ebf424`: added five inline allocator tests in
 > `minibox-core::uid_range` and one inline regression test for post-spawn run cleanup; no suite
 > or workflow change.
+>
+> Re-checked 2026-12-23 for #521: cgroup isolation tests now check the move-back cgroup
+> before moving the test process and skip with a clear harness requirement under raw
+> `cargo test`; no suite or workflow change.
 > Re-checked 2026-12-22 for #590: added four inline `atomic_file` tests in
 > `minibox-core`; no suite or workflow change.
 >
@@ -60,6 +64,8 @@ generated: 2026-09-16
 > `mbx` CLI conformance resolves its binary with `cargo_bin_cmd!` so it runs under
 > nextest, and build-capability conformance is tracked in
 > `crates/minibox-testsuite/src/build_capability.rs`.
+>
+> Re-checked 2026-12-29 for #632: a test-only change in `crates/minibox` (`native_adapter_isolation_tests.rs` now skips when `cgroup.subtree_control` would make a process move fail with EBUSY); no runtime, crate, or tier changes.
 
 ## Test Counts
 

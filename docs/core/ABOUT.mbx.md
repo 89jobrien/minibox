@@ -37,6 +37,11 @@ generated: 2026-09-16
 > post-spawn run cleanup, UID-range derivation from the enclosing user namespace) is
 > internal; the overview and platform table are unchanged.
 >
+> Re-checked 2026-12-23 for #521: cgroup isolation tests now skip with a clear harness
+> requirement instead of a misleading EBUSY; overview and platform table unchanged.
+>
+> Re-checked 2026-12-29 for #632: a test-only change in `crates/minibox` (`native_adapter_isolation_tests.rs` now skips when `cgroup.subtree_control` would make a process move fail with EBUSY); no runtime, crate, or tier changes.
+>
 > Re-checked 2026-12-22 for #590: state, trace, and lease writes now use the durable
 > `minibox-core::atomic_file` helper; no user-facing change.
 >

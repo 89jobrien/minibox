@@ -14,7 +14,7 @@ generated: 2026-08-28
 
 How minibox tracks container state across daemon restarts.
 
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
 > Updated 2026-12-29 for #590: both `JsonFileRepository::save_containers` and the
 > debounced snapshot writer call `minibox_core::atomic_file::write_atomic` (see Atomic

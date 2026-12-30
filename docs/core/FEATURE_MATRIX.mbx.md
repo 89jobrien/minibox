@@ -42,7 +42,7 @@ generated: 2026-09-16
 
 Per-platform capability breakdown for minibox adapters.
 
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
 > Re-verified 2026-12-22 against `a1ebf424`: the Colima commit path now uses the in-VM
 > `nerdctl` committer (#520); adapter capability rows are unchanged.

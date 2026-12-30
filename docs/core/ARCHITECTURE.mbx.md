@@ -39,6 +39,9 @@ generated: 2026-09-16
 > `minibox-core::uid_range` module and the Linux runtime adapter now derives its pool from
 > `/proc/self/uid_map` (#526); no crate, dependency-ring, or protocol change.
 >
+> Re-checked 2026-12-23 for #521: cgroup isolation tests now skip with a clear harness
+> requirement instead of a misleading EBUSY; dependency rings unchanged.
+>
 > Re-checked 2026-12-22 for #590: the new `minibox-core::atomic_file` module owns
 > crash-durable writes; dependency rings unchanged.
 >
@@ -66,6 +69,8 @@ generated: 2026-09-16
 > added an enforced domain -> core -> runtime dependency direction.
 > Updated 2026-11-06: vz adapter moved to experimental — booted end-to-end via a
 > pinned EFI disk image (see `docs/designs/2026-10-22-vz-efi-boot-design.md`).
+>
+> Re-checked 2026-12-29 for #632: a test-only change in `crates/minibox` (`native_adapter_isolation_tests.rs` now skips when `cgroup.subtree_control` would make a process move fail with EBUSY); no runtime, crate, or tier changes.
 
 ## Workspace Overview
 

@@ -33,6 +33,9 @@ Last updated: 2026-12-30
 > Re-verified 2026-12-22 against `a1ebf424`: no support-tier change; nested user-namespace UID
 > allocation is now derived from the enclosing namespace rather than assumed.
 >
+> Re-checked 2026-12-23 for #521: cgroup isolation tests now skip with a clear harness
+> requirement instead of a misleading EBUSY; no support-tier change.
+>
 > Re-checked 2026-12-22 for #590: no support-tier change.
 >
 > Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
@@ -52,6 +55,8 @@ classification — Core/Platform/Experimental/Internal/External).
 > or Experimental-tier by support level while being Platform-tier architecturally (e.g. `macbox`
 > adapters). When in doubt, CRATE_TIERS answers "where does this code live?"; this document
 > answers "what guarantees does it carry?"
+>
+> Re-checked 2026-12-29 for #632: a test-only change in `crates/minibox` (`native_adapter_isolation_tests.rs` now skips when `cgroup.subtree_control` would make a process move fail with EBUSY); no runtime, crate, or tier changes.
 
 ---
 
