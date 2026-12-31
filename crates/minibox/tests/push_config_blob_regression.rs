@@ -47,10 +47,12 @@ async fn push_image_uploads_config_blob_before_manifest() {
         cmd_override: None,
         include_volumes: false,
     };
+    // The store files images by the full reference, so the commit target must
+    // match the ref that is pushed below.
     commit_upper_dir_to_image(
         Arc::clone(&store),
         &upper.upper_dir,
-        "pushcfg:v1",
+        &format!("{host}/regtest/pushcfg:v1"),
         &commit_config,
     )
     .expect("commit upper dir to image");
