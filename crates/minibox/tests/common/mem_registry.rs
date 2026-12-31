@@ -5,6 +5,10 @@
 //! ?digest=`), blob and manifest `HEAD`/`GET`, manifest `PUT`, and a dummy
 //! `GET /token` endpoint so the pull client's bearer step succeeds. No
 //! container runtime or external process is needed.
+//!
+//! [`MemRegistry::start_strict`] additionally enforces the real-registry rule
+//! that a manifest may only be stored once every blob it references exists,
+//! answering `400 MANIFEST_BLOB_UNKNOWN` otherwise.
 
 #![allow(dead_code, clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
@@ -30,28 +34,46 @@ struct Store {
     /// (repo, tag-or-digest) -> (content type, bytes)
     manifests: HashMap<(String, String), (String, Bytes)>,
     next_upload: u64,
+    /// Reject manifests that reference blobs the registry does not hold.
+    strict: bool,
 }
 
 /// A running in-memory registry bound to an ephemeral localhost port.
 pub struct MemRegistry {
     host: String,
+    store: Arc<Mutex<Store>>,
     task: JoinHandle<()>,
 }
 
 impl MemRegistry {
     /// Bind `127.0.0.1:0` and start serving.
     pub async fn start() -> std::io::Result<Self> {
+        Self::bind(false).await
+    }
+
+    /// Like [`start`](Self::start), but a manifest `PUT` whose config or layer
+    /// blobs are missing is refused with `400 MANIFEST_BLOB_UNKNOWN`, as a real
+    /// registry does.
+    pub async fn start_strict() -> std::io::Result<Self> {
+        Self::bind(true).await
+    }
+
+    async fn bind(strict: bool) -> std::io::Result<Self> {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
         let host = listener.local_addr()?.to_string();
+        let store = Arc::new(Mutex::new(Store {
+            strict,
+            ..Store::default()
+        }));
         let app = Router::new()
             .fallback(handle)
-            .with_state(Arc::new(Mutex::new(Store::default())));
+            .with_state(Arc::clone(&store));
         let task = tokio::spawn(async move {
             if let Err(e) = axum::serve(listener, app).await {
                 eprintln!("mem registry stopped: {e}");
             }
         });
-        Ok(Self { host, task })
+        Ok(Self { host, store, task })
     }
 
     /// `host:port` suitable for an image reference and `http://{host}/v2`.
@@ -59,6 +81,61 @@ impl MemRegistry {
     pub fn host(&self) -> &str {
         &self.host
     }
+
+    /// Whether a blob with this digest has been uploaded.
+    #[must_use]
+    pub fn has_blob(&self, digest: &str) -> bool {
+        self.store
+            .lock()
+            .expect("store lock")
+            .blobs
+            .contains_key(digest)
+    }
+
+    /// Whether a manifest is stored for `repo` under `reference` (tag or digest).
+    #[must_use]
+    pub fn has_manifest(&self, repo: &str, reference: &str) -> bool {
+        self.store
+            .lock()
+            .expect("store lock")
+            .manifests
+            .contains_key(&(repo.to_owned(), reference.to_owned()))
+    }
+}
+
+/// Digests a manifest references that are absent from `blobs`.
+fn missing_blobs(manifest: &[u8], blobs: &HashMap<String, Bytes>) -> Vec<String> {
+    let Ok(v) = serde_json::from_slice::<serde_json::Value>(manifest) else {
+        return Vec::new();
+    };
+    let config = v.pointer("/config/digest");
+    let layers = v
+        .get("layers")
+        .and_then(|l| l.as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|l| l.get("digest"));
+    config
+        .into_iter()
+        .chain(layers)
+        .filter_map(|d| d.as_str())
+        .filter(|d| !blobs.contains_key(*d))
+        .map(str::to_owned)
+        .collect()
+}
+
+fn blob_unknown(missing: &[String]) -> Response {
+    let body = serde_json::json!({
+        "errors": [{
+            "code": "MANIFEST_BLOB_UNKNOWN",
+            "message": "blob unknown to registry",
+            "detail": missing,
+        }]
+    });
+    resp(StatusCode::BAD_REQUEST)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(body.to_string()))
+        .expect("error response builds")
 }
 
 impl Drop for MemRegistry {
@@ -181,6 +258,12 @@ async fn handle(State(store): State<Arc<Mutex<Store>>>, req: Request) -> Respons
                 let digest = digest_of(&bytes);
                 {
                     let mut s = store.lock().expect("store lock");
+                    if s.strict {
+                        let missing = missing_blobs(&bytes, &s.blobs);
+                        if !missing.is_empty() {
+                            return blob_unknown(&missing);
+                        }
+                    }
                     s.manifests.insert(
                         (repo.to_owned(), digest.clone()),
                         (ctype.clone(), bytes.clone()),

@@ -21,7 +21,7 @@ generated: 2026-09-16
 
 # Gotchas and Non-Obvious Patterns
 
-Last updated: 2026-12-30
+Last updated: 2026-12-31
 
 > Verified 2026-12-12 against `dba7b611`/`fbed757d`: `nix::execve` returns
 > `Result<Infallible, _>`, so any code after `?` on it is statically unreachable and trips

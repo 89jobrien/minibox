@@ -56,16 +56,70 @@ fn temporary_path(parent: &Path) -> PathBuf {
     ))
 }
 
+/// The four filesystem steps of a durable replace, in the order they must happen.
+///
+/// Exists so the ordering in [`write_and_replace`] can be exercised against a
+/// simulated filesystem that models un-synced data being lost on a crash.
+trait DurableFs {
+    /// What `write_temp` hands back so `sync_temp` flushes the very file that
+    /// was written, not whatever currently sits at the path.
+    type Handle;
+
+    /// Create `path` exclusively (owner-only) and write `contents` to it.
+    fn write_temp(&self, path: &Path, contents: &[u8]) -> std::io::Result<Self::Handle>;
+    /// Make the contents behind `handle` durable, then release it.
+    fn sync_temp(&self, handle: Self::Handle) -> std::io::Result<()>;
+    /// Replace `to` with `from`.
+    fn rename(&self, from: &Path, to: &Path) -> std::io::Result<()>;
+    /// Make the directory entry changes inside `parent` durable.
+    fn sync_dir(&self, parent: &Path) -> std::io::Result<()>;
+}
+
+/// The real filesystem.
+struct RealFs;
+
+impl DurableFs for RealFs {
+    type Handle = File;
+
+    fn write_temp(&self, path: &Path, contents: &[u8]) -> std::io::Result<File> {
+        let mut file = create_private_file(path)?;
+        file.write_all(contents)?;
+        Ok(file)
+    }
+
+    fn sync_temp(&self, handle: File) -> std::io::Result<()> {
+        handle.sync_all()
+    }
+
+    fn rename(&self, from: &Path, to: &Path) -> std::io::Result<()> {
+        std::fs::rename(from, to)
+    }
+
+    fn sync_dir(&self, parent: &Path) -> std::io::Result<()> {
+        sync_directory(parent)
+    }
+}
+
 fn write_and_replace(temporary: &Path, path: &Path, parent: &Path, contents: &[u8]) -> Result<()> {
-    let mut file = create_private_file(temporary)
-        .with_context(|| format!("create temporary file in {}", parent.display()))?;
-    file.write_all(contents)
-        .with_context(|| format!("write temporary file for {}", path.display()))?;
-    file.sync_all()
+    replace_with(&RealFs, temporary, path, parent, contents)
+}
+
+fn replace_with<F: DurableFs>(
+    fs: &F,
+    temporary: &Path,
+    path: &Path,
+    parent: &Path,
+    contents: &[u8],
+) -> Result<()> {
+    let handle = fs
+        .write_temp(temporary, contents)
+        .with_context(|| format!("write temporary file in {}", parent.display()))?;
+    fs.sync_temp(handle)
         .with_context(|| format!("fsync temporary file for {}", path.display()))?;
-    drop(file);
-    std::fs::rename(temporary, path).with_context(|| format!("persist {}", path.display()))?;
-    sync_directory(parent)
+    fs.rename(temporary, path)
+        .with_context(|| format!("persist {}", path.display()))?;
+    fs.sync_dir(parent)
+        .with_context(|| format!("fsync directory {}", parent.display()))
 }
 
 #[cfg(unix)]
@@ -91,22 +145,19 @@ fn create_private_file(path: &Path) -> std::io::Result<File> {
 /// directory `fsync` with `EINVAL`; that single case is tolerated because the
 /// rename is then as durable as the filesystem offers.
 #[cfg(unix)]
-fn sync_directory(parent: &Path) -> Result<()> {
-    let directory = std::fs::File::open(parent)
-        .with_context(|| format!("open directory {} for fsync", parent.display()))?;
-    match directory.sync_all() {
-        Ok(()) => Ok(()),
+fn sync_directory(parent: &Path) -> std::io::Result<()> {
+    match File::open(parent)?.sync_all() {
         Err(error)
             if cfg!(target_os = "macos") && error.kind() == std::io::ErrorKind::InvalidInput =>
         {
             Ok(())
         }
-        Err(error) => Err(error).with_context(|| format!("fsync directory {}", parent.display())),
+        other => other,
     }
 }
 
 #[cfg(not(unix))]
-fn sync_directory(_parent: &Path) -> Result<()> {
+fn sync_directory(_parent: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
@@ -231,5 +282,109 @@ mod tests {
             "unexpected content {content}"
         );
         assert_eq!(std::fs::read_dir(dir.path()).expect("read_dir").count(), 1);
+    }
+}
+
+/// Crash-consistency tests against a simulated filesystem (`prova::sim_fs`).
+///
+/// `SimFs` buffers writes and renames until they are synced and discards the
+/// rest on `crash`, so these tests check the ordering in `replace_with`, not
+/// just its happy path.
+#[cfg(test)]
+#[allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+mod sim_tests {
+    use super::*;
+    use prova::sim_fs::SimFs;
+
+    const TARGET: &str = "/data/state.json";
+    const TEMP: &str = "/data/.minibox-atomic-test.tmp";
+    const OLD: &[u8] = b"old-contents";
+    const NEW: &[u8] = b"new-contents-that-are-longer";
+
+    /// `DurableFs` over `SimFs`: directory sync maps to `sync_all`.
+    struct SimDurable(SimFs);
+
+    impl DurableFs for SimDurable {
+        /// `SimFs` has no file descriptors; the handle is the path string.
+        type Handle = String;
+
+        fn write_temp(&self, path: &Path, contents: &[u8]) -> std::io::Result<String> {
+            let path = path.to_string_lossy().into_owned();
+            self.0.write(&path, contents)?;
+            Ok(path)
+        }
+
+        fn sync_temp(&self, handle: String) -> std::io::Result<()> {
+            self.0.sync_file(&handle)
+        }
+
+        fn rename(&self, from: &Path, to: &Path) -> std::io::Result<()> {
+            self.0
+                .rename(&from.to_string_lossy(), &to.to_string_lossy())
+        }
+
+        fn sync_dir(&self, _parent: &Path) -> std::io::Result<()> {
+            self.0.sync_all()
+        }
+    }
+
+    fn seeded() -> SimDurable {
+        let sim = SimFs::new();
+        sim.write_atomic(TARGET, OLD).expect("seed old contents");
+        SimDurable(sim)
+    }
+
+    fn replace(fs: &SimDurable) -> Result<()> {
+        replace_with(
+            fs,
+            Path::new(TEMP),
+            Path::new(TARGET),
+            Path::new("/data"),
+            NEW,
+        )
+    }
+
+    #[test]
+    fn replace_with_fault_at_any_op_then_crash_leaves_old_or_new() {
+        // Dry run to learn how many mutating ops one replace performs.
+        let dry = seeded();
+        let base = dry.0.op_count();
+        replace(&dry).expect("fault-free replace");
+        let ops = dry.0.op_count() - base;
+        assert!(ops >= 3, "expected write, rename and sync ops, saw {ops}");
+
+        // Fail each op in turn (and one past the end, covering off-by-one in
+        // how the fault index is counted).
+        for fault in 0..=ops + 1 {
+            let fs = seeded();
+            let start = fs.0.op_count();
+            fs.0.fail_at_op(Some(start + fault));
+
+            let outcome = replace(&fs);
+            fs.0.clear_faults();
+            fs.0.crash();
+
+            let after = fs.0.read(TARGET).expect("target survives a crash");
+            assert!(
+                after == OLD || after == NEW,
+                "fault at op {fault}: target is neither old nor new: {after:?}"
+            );
+            if outcome.is_ok() {
+                assert_eq!(
+                    after, NEW,
+                    "fault at op {fault}: replace returned Ok but the new contents were lost"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn replace_with_success_then_crash_keeps_new_contents() {
+        let fs = seeded();
+
+        replace(&fs).expect("replace");
+        fs.0.crash();
+
+        assert_eq!(fs.0.read(TARGET).expect("read after crash"), NEW);
     }
 }

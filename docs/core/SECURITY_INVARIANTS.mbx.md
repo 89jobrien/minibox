@@ -28,7 +28,7 @@ security-critical invariant has been broken.
 
 Reference commits: `8ea4f73` (tar extraction safety), `2fc7036` (symlink rewrite + setuid strip).
 
-Last updated: 2026-12-30
+Last updated: 2026-12-31
 
 > Re-verified 2026-12-22 against `a1ebf424`: §14 updated for UID-range derivation from the
 > enclosing namespace (#526); post-spawn run failures now terminate and reap the container

@@ -24,7 +24,7 @@ listed with a pass/fail verdict: **PASS** means at least one test exists that
 would fail if the guard were deleted or inverted; **FAIL** means no such test
 was found.
 
-Last updated: 2026-12-30
+Last updated: 2026-12-31
 
 > Verified 2026-12-12 against `dba7b611`/`fbed757d`: exec failure still surfaces as
 > `ProcessError::ExecFailed`; only the unreachable tail after `execve` changed, so the
