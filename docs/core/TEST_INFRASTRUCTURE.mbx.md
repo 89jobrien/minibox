@@ -18,7 +18,6 @@ sources:
   - crates/minibox-macros
   - crates/minibox-crux-plugin
   - crates/minibox-bench
-  - crates/minibox-cni
   - crates/minibox-tui
   - crates/mcp
   - crates/ail
@@ -87,6 +86,8 @@ generated: 2026-09-16
 
 > Re-checked 2026-12-31 for #635: test-only additions in `crates/minibox` (mem registry conformance suite, push config-blob regression test), plus a private `DurableFs` seam in `crates/minibox-core` `atomic_file` and a `prova` dev-dependency for crash-consistency tests; `write_atomic` behavior and signature unchanged, no runtime, crate, or tier changes.
 
+> Re-checked 2026-12-30 for the minibox-cni fold-in: CNI code moved into `minibox-core` and `minibox` (`adapters::cni`); no runtime, crate-tier, or support changes.
+
 ## Test Counts
 
 | Location                                  | Tests (est.) |
@@ -117,7 +118,6 @@ feature-gated, ignored, and root-required tests are selected by dedicated suites
 | minibox-crux-plugin| integration       | —                 | included     |
 | minibox-mcp        | integration       | —                 | included     |
 | minibox-bench      | benches           | —                 | fixture tests|
-| minibox-cni        | integration       | —                 | included     |
 | minibox-tui        | inline            | —                 | included     |
 | ail                | 0                 | 0                 | 0            |
 | xtask              | 0                 | 0                 | 0            |

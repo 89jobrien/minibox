@@ -4,17 +4,17 @@
 //! Reads the same environment `miniboxd` reads, then checks that the
 //! `.conflist`, every plugin binary its chain names, and the spec version
 //! each binary advertises all agree with the crate's
-//! [`minibox_cni::CNI_SPEC_VERSION`].
+//! [`minibox_core::cni::CNI_SPEC_VERSION`].
 //!
 //! Prints a JSON report and exits 0 when the rollout is converged. On
 //! failure it prints the error object and the install hint to stderr and
 //! exits 1, so an operator can read the expected layout directly off the
 //! failure.
 
-use minibox_cni::adapters::{ExecPluginProbe, ProcessEnvironment};
-use minibox_cni::config::NetworkConfigList;
-use minibox_cni::plugin::error_payload;
-use minibox_cni::rollout::CniRollout;
+use minibox::adapters::cni::{ExecPluginProbe, ProcessEnvironment};
+use minibox_core::cni::config::NetworkConfigList;
+use minibox_core::cni::plugin::error_payload;
+use minibox_core::cni::rollout::CniRollout;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
@@ -40,7 +40,7 @@ fn main() -> ExitCode {
     }
 }
 
-fn fail(rollout: &CniRollout, error: &minibox_cni::CniError) -> ExitCode {
+fn fail(rollout: &CniRollout, error: &minibox_core::cni::CniError) -> ExitCode {
     let payload = error_payload(error);
     eprintln!("minibox-cni-verify: {}", payload.msg);
     eprintln!("minibox-cni-verify: {}", rollout.install_hint());

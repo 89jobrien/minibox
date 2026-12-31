@@ -21,7 +21,6 @@ sources:
   - crates/minibox-testsuite
   - crates/minibox-bench
   - crates/ail
-  - crates/minibox-cni
   - crates/minibox-tui
   - crates/minibox-signpost
   - crates/minibox-decision
@@ -64,6 +63,8 @@ generated: 2026-09-16
 
 > Re-checked 2026-12-31 for #635: test-only additions in `crates/minibox` (mem registry conformance suite, push config-blob regression test), plus a private `DurableFs` seam in `crates/minibox-core` `atomic_file` and a `prova` dev-dependency for crash-consistency tests; `write_atomic` behavior and signature unchanged, no runtime, crate, or tier changes.
 
+> Re-checked 2026-12-30 for the minibox-cni fold-in: the `minibox-cni` crate was folded into `minibox-core` (`cni` module) and `minibox` (`adapters::cni`, plus the `minibox-cni-bridge` and `minibox-cni-verify` binaries). The workspace member list shrinks by one; no tier or support changes.
+
 ## Summary
 
 | Crate               | Type       | LOC    | Source files | Test files              | Features                  |
@@ -83,7 +84,6 @@ generated: 2026-09-16
 | minibox-testsuite   | lib+bin    | ~3.7k  | 27           | inline                  | --                        |
 | minibox-bench       | lib        | ~1.4k  | 4 + 8 benches | inline fixture tests   | --                        |
 | ail                 | bin        | ~4     | 1            | 0                       | --                        |
-| minibox-cni         | lib+2 bins | —      | —            | integration + inline    | --                        |
 | minibox-tui         | lib        | —      | —            | inline                  | --                        |
 | minibox-signpost    | lib        | ~200   | 1            | inline                  | macos-signposts           |
 | xtask               | bin        | ~5k    | 35           | 0                       | --                        |
@@ -291,19 +291,6 @@ has nothing to compare against until `just bench-baseline` is run and committed 
 (wiremock-backed OCI registry).
 
 **Depends on:** minibox, minibox-core (both with `test-utils`), criterion.
-
----
-
-## minibox-cni
-
-CNI plugin exec protocol and chain orchestration. Ships two binaries,
-`minibox-cni-bridge` and `minibox-cni-verify`. `miniboxd`'s opt-in `cni` feature
-reaches `minibox_cni::CniNetworkProvider`, but the `minibox` crate still declares
-`minibox-cni` without wiring it into its adapters (recorded as cargo-machete-ignored
-in `crates/minibox/Cargo.toml`), so the native adapter continues to build its
-bespoke `BridgeNetwork`.
-
-**External deps:** semver (spec-version validation).
 
 ---
 

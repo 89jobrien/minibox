@@ -24,7 +24,7 @@ listed with a pass/fail verdict: **PASS** means at least one test exists that
 would fail if the guard were deleted or inverted; **FAIL** means no such test
 was found.
 
-Last updated: 2026-12-30
+Last updated: 2026-12-31
 
 > Verified 2026-12-12 against `dba7b611`/`fbed757d`: exec failure still surfaces as
 > `ProcessError::ExecFailed`; only the unreachable tail after `execve` changed, so the
@@ -38,6 +38,8 @@ Last updated: 2026-12-30
 > concurrent-writer tests. It uses std `OpenOptions` and `rename` rather than `tempfile`, so
 > isolated feature builds (`fuzzing`) compile without `test-utils`. A crash between temp-file
 > creation and rename can still leak a temp file; no test covers that case.
+>
+> Re-checked 2026-12-30 for the minibox-cni fold-in: `crates/miniboxd/src/main.rs` now builds `CniNetworkProvider` via `minibox::adapters::cni`; no audited guard changed.
 
 All tests referenced below are in the module's own `#[cfg(test)]` block unless
 otherwise noted. Totals cover the seven modules listed below; the mount-remount seccomp filter

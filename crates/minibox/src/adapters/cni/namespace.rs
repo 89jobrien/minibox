@@ -12,10 +12,10 @@
 //! the protocol, error mapping, and rollout around it are complete and
 //! tested.
 
-use crate::error::CniError;
-use crate::plugin::{AttachmentRequest, NamespaceAttachment};
-use crate::result::CniResult;
-use crate::version::ERR_INTERNAL;
+use minibox_core::cni::error::CniError;
+use minibox_core::cni::plugin::{AttachmentRequest, NamespaceAttachment};
+use minibox_core::cni::result::CniResult;
+use minibox_core::cni::version::ERR_INTERNAL;
 
 /// Explanation attached to every refusal, so an operator reading the
 /// runtime's logs learns why the plugin is not doing namespace work yet.
@@ -70,7 +70,7 @@ impl NamespaceAttachment for UnimplementedNamespaceAttachment {
 #[allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
-    use crate::plugin::error_payload;
+    use minibox_core::cni::plugin::error_payload;
     use std::collections::BTreeMap;
     use std::path::PathBuf;
 

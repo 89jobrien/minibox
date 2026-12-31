@@ -9,12 +9,12 @@
 //!
 //! [`CniRollout::preflight`] turns the contract into a check: the
 //! `.conflist`, every plugin binary in the chain, and the spec version each
-//! binary advertises must all agree with [`crate::version::CNI_SPEC_VERSION`].
+//! binary advertises must all agree with [`crate::cni::version::CNI_SPEC_VERSION`].
 
-use crate::config::NetworkConfigList;
-use crate::error::CniError;
-use crate::plugin::PluginEnvironment;
-use crate::version::validate_spec_version;
+use crate::cni::config::NetworkConfigList;
+use crate::cni::error::CniError;
+use crate::cni::plugin::PluginEnvironment;
+use crate::cni::version::validate_spec_version;
 use serde::{Deserialize, Serialize};
 use std::path::{Component, Path, PathBuf};
 
@@ -30,7 +30,7 @@ pub const ENV_MINIBOX_CNI_CONFIG_DIR: &str = "MINIBOX_CNI_CONFIG_DIR";
 /// The `miniboxd` cargo feature that gates this provider.
 pub const DAEMON_FEATURE: &str = "cni";
 
-/// The `MINIBOX_NETWORK_MODE` value that selects [`crate::CniNetworkProvider`].
+/// The `MINIBOX_NETWORK_MODE` value that selects `CniNetworkProvider`.
 pub const NETWORK_MODE: &str = "bridge";
 
 /// Default `MINIBOX_CNI_PATH`, matching `miniboxd`.
@@ -145,7 +145,7 @@ impl CniRollout {
     }
 
     /// The `(cni_path, config_dir)` pair `miniboxd` hands to
-    /// [`crate::CniNetworkProvider::new`].
+    /// `CniNetworkProvider::new`.
     #[must_use]
     pub fn provider_arguments(&self) -> (Vec<PathBuf>, PathBuf) {
         (self.cni_path.clone(), self.config_dir.clone())
@@ -174,7 +174,7 @@ impl CniRollout {
 
     /// Check that `conflist` and every plugin it names satisfy the contract.
     ///
-    /// Three things must agree with [`crate::version::CNI_SPEC_VERSION`]:
+    /// Three things must agree with [`crate::cni::version::CNI_SPEC_VERSION`]:
     /// the `.conflist`'s own `cniVersion`, the presence of each plugin
     /// binary on [`CniRollout::cni_path`], and the version each binary
     /// advertises. Nothing here touches the filesystem — the `.conflist` is
@@ -185,7 +185,7 @@ impl CniRollout {
     ///
     /// Returns [`CniError::UnsupportedSpecVersion`] if the `.conflist` or an
     /// advertised plugin version is outside
-    /// [`crate::version::SUPPORTED_SPEC_VERSIONS`], or
+    /// [`crate::cni::version::SUPPORTED_SPEC_VERSIONS`], or
     /// [`CniError::PluginNotFound`] if a plugin binary is absent from
     /// `cni_path`.
     pub fn preflight(
@@ -248,7 +248,7 @@ pub fn default_rollout() -> CniRollout {
 #[allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
-    use crate::config::PluginConfig;
+    use crate::cni::config::PluginConfig;
     use std::collections::{BTreeMap, BTreeSet};
 
     /// In-memory [`PluginEnvironment`] double.
@@ -282,7 +282,7 @@ mod tests {
 
     impl FakeProbe {
         /// Every listed plugin is installed under `dir` and advertises
-        /// [`crate::version::CNI_SPEC_VERSION`].
+        /// [`crate::cni::version::CNI_SPEC_VERSION`].
         fn installed_under(dir: &str, plugins: &[&str]) -> Self {
             Self::installed_in(&[(dir, plugins)])
         }
@@ -296,7 +296,7 @@ mod tests {
                     installed.insert(Path::new(dir).join(plugin));
                     versions.insert(
                         (*plugin).to_string(),
-                        crate::version::CNI_SPEC_VERSION.to_string(),
+                        crate::cni::version::CNI_SPEC_VERSION.to_string(),
                     );
                 }
             }
@@ -470,7 +470,7 @@ mod tests {
     fn preflight_accepts_a_converged_rollout() {
         let rollout = rollout_with("/opt/cni/bin", "/etc/cni/net.d");
         let list = conflist(
-            crate::version::CNI_SPEC_VERSION,
+            crate::cni::version::CNI_SPEC_VERSION,
             &[BRIDGE_PLUGIN_NAME, "portmap"],
         );
         let probe = FakeProbe::installed_under("/opt/cni/bin", &[BRIDGE_PLUGIN_NAME, "portmap"]);
@@ -482,7 +482,7 @@ mod tests {
         assert_eq!(report.network_name, "minibox0");
         assert_eq!(
             report.conflist_spec_version,
-            crate::version::CNI_SPEC_VERSION
+            crate::cni::version::CNI_SPEC_VERSION
         );
         assert_eq!(report.plugins.len(), 2);
         assert_eq!(report.plugins[0].plugin_type, BRIDGE_PLUGIN_NAME);
@@ -492,7 +492,7 @@ mod tests {
         );
         assert_eq!(
             report.plugins[0].advertised_spec_version,
-            crate::version::CNI_SPEC_VERSION
+            crate::cni::version::CNI_SPEC_VERSION
         );
     }
 
@@ -510,7 +510,7 @@ mod tests {
     #[test]
     fn preflight_rejects_a_plugin_advertising_an_unsupported_version() {
         let rollout = rollout_with("/opt/cni/bin", "/etc/cni/net.d");
-        let list = conflist(crate::version::CNI_SPEC_VERSION, &[BRIDGE_PLUGIN_NAME]);
+        let list = conflist(crate::cni::version::CNI_SPEC_VERSION, &[BRIDGE_PLUGIN_NAME]);
         let probe = FakeProbe::installed_under("/opt/cni/bin", &[BRIDGE_PLUGIN_NAME])
             .advertising(BRIDGE_PLUGIN_NAME, "0.3.1");
         assert!(matches!(
@@ -522,7 +522,7 @@ mod tests {
     #[test]
     fn preflight_rejects_a_missing_plugin_binary() {
         let rollout = rollout_with("/opt/cni/bin", "/etc/cni/net.d");
-        let list = conflist(crate::version::CNI_SPEC_VERSION, &[BRIDGE_PLUGIN_NAME]);
+        let list = conflist(crate::cni::version::CNI_SPEC_VERSION, &[BRIDGE_PLUGIN_NAME]);
         let result = rollout.preflight(&list, &FakeProbe::empty());
         match result {
             Err(CniError::PluginNotFound { plugin, searched }) => {
@@ -536,7 +536,7 @@ mod tests {
     #[test]
     fn preflight_rejects_a_plugin_that_will_not_answer_version() {
         let rollout = rollout_with("/opt/cni/bin", "/etc/cni/net.d");
-        let list = conflist(crate::version::CNI_SPEC_VERSION, &[BRIDGE_PLUGIN_NAME]);
+        let list = conflist(crate::cni::version::CNI_SPEC_VERSION, &[BRIDGE_PLUGIN_NAME]);
         let probe = FakeProbe::installed_under("/opt/cni/bin", &[BRIDGE_PLUGIN_NAME]).silent();
         let result = rollout.preflight(&list, &probe);
         match result {
@@ -550,7 +550,7 @@ mod tests {
     #[test]
     fn preflight_rejects_a_plugin_type_that_cannot_be_a_filename() {
         let rollout = rollout_with("/opt/cni/bin", "/etc/cni/net.d");
-        let list = conflist(crate::version::CNI_SPEC_VERSION, &["../evil"]);
+        let list = conflist(crate::cni::version::CNI_SPEC_VERSION, &["../evil"]);
         let probe = FakeProbe::empty();
         assert!(matches!(
             rollout.preflight(&list, &probe),
@@ -561,7 +561,7 @@ mod tests {
     #[test]
     fn preflight_searches_cni_path_in_order() {
         let rollout = rollout_with("/first:/second", "/etc/cni/net.d");
-        let list = conflist(crate::version::CNI_SPEC_VERSION, &[BRIDGE_PLUGIN_NAME]);
+        let list = conflist(crate::cni::version::CNI_SPEC_VERSION, &[BRIDGE_PLUGIN_NAME]);
         // Only the second search directory has it installed.
         let probe = FakeProbe::installed_under("/second", &[BRIDGE_PLUGIN_NAME]);
         let report = rollout.preflight(&list, &probe).expect("preflight");
@@ -574,7 +574,7 @@ mod tests {
     #[test]
     fn preflight_prefers_the_earliest_search_directory() {
         let rollout = rollout_with("/first:/second", "/etc/cni/net.d");
-        let list = conflist(crate::version::CNI_SPEC_VERSION, &[BRIDGE_PLUGIN_NAME]);
+        let list = conflist(crate::cni::version::CNI_SPEC_VERSION, &[BRIDGE_PLUGIN_NAME]);
         let probe = FakeProbe::installed_in(&[
             ("/first", &[BRIDGE_PLUGIN_NAME]),
             ("/second", &[BRIDGE_PLUGIN_NAME]),

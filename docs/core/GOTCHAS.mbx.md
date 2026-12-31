@@ -21,7 +21,7 @@ generated: 2026-09-16
 
 # Gotchas and Non-Obvious Patterns
 
-Last updated: 2026-12-30
+Last updated: 2026-12-31
 
 > Verified 2026-12-12 against `dba7b611`/`fbed757d`: `nix::execve` returns
 > `Result<Infallible, _>`, so any code after `?` on it is statically unreachable and trips
@@ -36,6 +36,8 @@ Last updated: 2026-12-30
 > Re-checked 2026-12-23 for #590: `atomic_file` now uses std `OpenOptions` and `rename` instead of `tempfile`, so isolated feature builds (`fuzzing`) compile without `test-utils`.
 >
 > Re-checked 2026-12-29 for the `crates/macbox` README sync: the README now describes VZ as experimental and opt-in via the EFI boot path, which matches the VZ entries here; no gotcha changes.
+>
+> Re-checked 2026-12-30 for the minibox-cni fold-in: `crates/miniboxd/src/main.rs` now builds `CniNetworkProvider` via `minibox::adapters::cni`; no gotcha changes.
 
 Deep reference for debugging container init, cgroups, proptest, macros, and protocol edges.
 For Rust coding conventions see `.claude/rules/rust-patterns.md`.

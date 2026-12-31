@@ -46,6 +46,7 @@
 //! | [`vm_boot`] | Guest VM boot contract (kernel command line, virtiofs tags, ESP layout) shared by the macOS `vz` adapter and `cargo xtask build-vm-image`. |
 //! | [`uid_range`] | UID/GID range allocation derived from the current user namespace's `/proc/self/uid_map`. |
 //! | [`atomic_file`] | Crash-durable atomic file replacement (`fsync` + rename + directory `fsync`). |
+//! | [`cni`] | CNI protocol types: conflists, plugin requests/results, spec versions, rollout checks. |
 //! | [`client`] | Daemon socket client: [`client::DaemonClient`], [`client::DaemonResponseStream`], [`client::DaemonWriter`]. |
 //! | [`events`] | Event-broker adapter and compatibility exports. |
 //! | [`path`] | Path validation primitives that prevent traversal outside trusted roots; re-exports `InternalPath`. |
@@ -64,6 +65,7 @@
 pub mod adapter_registry;
 pub mod adapters;
 pub mod atomic_file;
+pub mod cni;
 pub mod doctor;
 pub mod domain;
 pub mod error;

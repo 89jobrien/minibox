@@ -76,15 +76,43 @@ composition root reads `MINIBOX_ALLOW_BIND_MOUNTS` and `MINIBOX_ALLOW_PRIVILEGED
 
 ## Features
 
-| Feature      | Default | Effect                                                                     |
-| ------------ | ------- | -------------------------------------------------------------------------- |
-| `test-utils` | Yes     | Compile mocks, fixtures, conformance, and test helpers                     |
-| `registry`   | Yes     | Enable reqwest-based registry, GHCR, push, and smolvm registry code        |
-| `metrics`    | No      | Enable Prometheus recorder and HTTP metrics endpoint support               |
-| `otel`       | No      | Enable OTLP/gRPC trace export support                                      |
-| `cni`        | No      | Use `minibox-cni` for native bridge networking when selected by `miniboxd` |
+| Feature      | Default | Effect                                                              |
+| ------------ | ------- | ------------------------------------------------------------------- |
+| `test-utils` | Yes     | Compile mocks, fixtures, conformance, and test helpers              |
+| `registry`   | Yes     | Enable reqwest-based registry, GHCR, push, and smolvm registry code |
+| `metrics`    | No      | Enable Prometheus recorder and HTTP metrics endpoint support        |
+| `otel`       | No      | Enable OTLP/gRPC trace export support                               |
 
 For a smaller local-only build, disable default features and opt into only the required services.
+
+## CNI networking
+
+`adapters::cni` is always compiled. The daemon uses it only when `miniboxd` is built with its
+`cni` feature, the native Linux adapter is selected, and `MINIBOX_NETWORK_MODE=bridge`;
+otherwise the built-in `BridgeNetwork` is used. The pure CNI types (`NetworkConfigList`,
+`PluginConfig`, `CniResult`, `CniError`, plugin request decoding, version checks, and rollout
+preflight) live in `minibox_core::cni`; `CNI_SPEC_VERSION` ("1.0.0") in `version` is the single
+source of truth for the spec version.
+
+| Item                                       | Purpose                                                    |
+| ------------------------------------------ | ---------------------------------------------------------- |
+| `adapters::cni::chain::{add, del}`         | Run a conflist chain; DEL runs in reverse and rolls back   |
+| `adapters::cni::CniNetworkProvider`        | `NetworkProvider` adapter over the chain                   |
+| `PluginEnvironment` / `ProcessEnvironment` | Environment port and its process-backed adapter            |
+| `NamespaceAttachment`                      | Namespace port; `UnimplementedNamespaceAttachment` for now |
+| `PluginProbe` / `ExecPluginProbe`          | Plugin probe port and its exec-backed adapter              |
+
+Binaries built from this package:
+
+- `minibox-cni-bridge`: the CNI plugin (`"type": "minibox-bridge"`).
+- `minibox-cni-verify`: rollout preflight.
+
+Configuration: `MINIBOX_CNI_PATH` (default `/opt/cni/bin`) and `MINIBOX_CNI_CONFIG_DIR`
+(default `/etc/cni/net.d`); the conflist file is `10-minibox.conflist`. Install with
+`cargo build -p minibox --bins` and `cargo build -p miniboxd --features cni`.
+
+Limitations: Linux only; `stats` is unimplemented; network-namespace attachment is
+unimplemented (netlink is the remaining piece).
 
 ## Library usage
 

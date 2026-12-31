@@ -1,6 +1,6 @@
 //! [`PluginEnvironment`] backed by the real process environment.
 
-use crate::plugin::PluginEnvironment;
+use minibox_core::cni::plugin::PluginEnvironment;
 
 /// Reads `CNI_*` and `MINIBOX_*` variables from the current process.
 ///
@@ -8,7 +8,7 @@ use crate::plugin::PluginEnvironment;
 /// "not supplied" and what [`CniRollout::from_environment`] expects for a
 /// cleared unit-file override.
 ///
-/// [`CniRollout::from_environment`]: crate::rollout::CniRollout::from_environment
+/// [`CniRollout::from_environment`]: minibox_core::cni::rollout::CniRollout::from_environment
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ProcessEnvironment;
 
