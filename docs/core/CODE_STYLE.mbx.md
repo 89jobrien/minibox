@@ -19,7 +19,6 @@ sources:
   - crates/minibox-testsuite
   - crates/minibox-bench
   - crates/mcp
-  - crates/minibox-cni
   - crates/minibox-tui
   - crates/ail
   - xtask/Cargo.toml
@@ -60,6 +59,8 @@ generated: 2026-09-16
 > `xtask/src/vm_image.rs`; new durable writes should use `write_atomic`. No style rule changes.
 >
 > Re-checked 2026-12-29 for the image round-trip e2e suites: new `minibox` integration tests (`axum` added as a dev-dependency only) plus two adapter fixes, push now uploads the config blob and commit keeps layer mtimes on read-only files. No style rule changes.
+
+> Re-checked 2026-12-30 for the minibox-cni fold-in: CNI code moved into `minibox-core` and `minibox` (`adapters::cni`); no runtime, crate-tier, or support changes.
 
 Minibox is a Rust 2024 container runtime. This document records the patterns observed throughout
 the codebase — follow them when adding or modifying code.
@@ -105,7 +106,6 @@ crates/
   winbox/           # Windows adapter: HCS/WSL2 backends
   minibox-crux-plugin/ # crux runtime plugin
   mcp/              # minibox-mcp stdio control surface
-  minibox-cni/      # feature-gated CNI implementation for native bridge networking
   minibox-tui/      # read-only terminal dashboard
   minibox-signpost/ # macOS os_signpost instrumentation
   minibox-bench/    # Criterion benchmarks

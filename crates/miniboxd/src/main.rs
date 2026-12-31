@@ -966,7 +966,7 @@ fn resolve_native_network() -> Result<Arc<dyn minibox_core::domain::NetworkProvi
             let cni_path: Vec<std::path::PathBuf> = std::env::split_paths(&cni_path).collect();
             let config_dir = std::env::var("MINIBOX_CNI_CONFIG_DIR")
                 .unwrap_or_else(|_| "/etc/cni/net.d".to_string());
-            Ok(Arc::new(minibox_cni::CniNetworkProvider::new(
+            Ok(Arc::new(minibox::adapters::cni::CniNetworkProvider::new(
                 cni_path,
                 std::path::PathBuf::from(config_dir),
             )))

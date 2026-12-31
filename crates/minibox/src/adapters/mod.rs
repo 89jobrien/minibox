@@ -119,6 +119,9 @@ mod wsl2;
 // Network adapters (always available — no platform restrictions)
 pub mod network;
 
+/// CNI plugin-chain network provider and plugin binaries' shared runtime.
+pub mod cni;
+
 // GitHub Container Registry adapter (cross-platform)
 #[cfg(feature = "registry")]
 pub mod ghcr;

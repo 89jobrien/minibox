@@ -16,7 +16,6 @@ sources:
   - crates/minibox/src/adapters/colima.rs
   - crates/winbox
   - crates/minibox/src/adapters/docker_desktop.rs
-  - crates/minibox-cni
   - crates/minibox-tui
 generated: 2026-09-16
 ---
@@ -71,6 +70,8 @@ classification — Core/Platform/Experimental/Internal/External).
 > Re-checked 2026-12-29 for #629: removed unused `work` and `fake_layer` helpers from the Linux-only `native_adapter_isolation_tests` so it builds warning-free under `-D warnings`; test-only, no runtime, crate, or tier changes.
 >
 > Re-checked 2026-12-29 for #632: a test-only change in `crates/minibox` (`native_adapter_isolation_tests.rs` now skips when `cgroup.subtree_control` would make a process move fail with EBUSY); no runtime, crate, or tier changes.
+
+> Re-checked 2026-12-30 for the minibox-cni fold-in: CNI code moved into `minibox-core` and `minibox` (`adapters::cni`); no runtime, crate-tier, or support changes.
 
 ---
 
@@ -137,7 +138,6 @@ precedence, not string equality. The Tier 1 CLI guarantee is:
 | `colima` adapter  | Adapter | Delegates to `nerdctl`/`limactl`; exec/logs are limited |
 | `vz` adapter      | Adapter | Feature-gated; EFI boot works, full agent traffic unverified |
 | `minibox-tui`     | Crate   | Read-only dashboard used by optional `minibox-cli/tui`  |
-| `minibox-cni`     | Crate   | Opt-in native bridge networking behind the `cni` feature|
 
 ### Tier 3 — Stub
 

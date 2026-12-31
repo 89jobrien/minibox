@@ -18,7 +18,6 @@ sources:
   - crates/minibox-macros
   - crates/minibox-crux-plugin
   - crates/minibox-bench
-  - crates/minibox-cni
   - crates/minibox-tui
   - crates/mcp
   - crates/ail
@@ -85,6 +84,8 @@ generated: 2026-09-16
 >
 > Re-checked 2026-12-29 for #632: a test-only change in `crates/minibox` (`native_adapter_isolation_tests.rs` now skips when `cgroup.subtree_control` would make a process move fail with EBUSY); no runtime, crate, or tier changes.
 
+> Re-checked 2026-12-30 for the minibox-cni fold-in: CNI code moved into `minibox-core` and `minibox` (`adapters::cni`); no runtime, crate-tier, or support changes.
+
 ## Test Counts
 
 | Location                                  | Tests (est.) |
@@ -115,7 +116,6 @@ feature-gated, ignored, and root-required tests are selected by dedicated suites
 | minibox-crux-plugin| integration       | —                 | included     |
 | minibox-mcp        | integration       | —                 | included     |
 | minibox-bench      | benches           | —                 | fixture tests|
-| minibox-cni        | integration       | —                 | included     |
 | minibox-tui        | inline            | —                 | included     |
 | ail                | 0                 | 0                 | 0            |
 | xtask              | 0                 | 0                 | 0            |

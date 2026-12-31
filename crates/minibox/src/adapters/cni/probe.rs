@@ -1,8 +1,8 @@
 //! [`PluginProbe`] backed by the real filesystem and child processes.
 
-use crate::error::CniError;
-use crate::rollout::PluginProbe;
-use crate::version::{CNI_COMMAND_VERSION, ENV_CNI_COMMAND, VersionInfo};
+use minibox_core::cni::error::CniError;
+use minibox_core::cni::rollout::PluginProbe;
+use minibox_core::cni::version::{CNI_COMMAND_VERSION, ENV_CNI_COMMAND, VersionInfo};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
@@ -121,7 +121,7 @@ mod tests {
         let advertised = ExecPluginProbe
             .advertised_spec_version(&path)
             .expect("fixture answers VERSION");
-        assert_eq!(advertised, crate::version::CNI_SPEC_VERSION);
+        assert_eq!(advertised, minibox_core::cni::version::CNI_SPEC_VERSION);
     }
 
     #[test]

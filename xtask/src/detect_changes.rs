@@ -97,9 +97,6 @@ pub fn classify_path(path: &str) -> Option<Area> {
     } else if path.starts_with("crates/smolbox/") {
         // krun / smolvm Linux microVM adapters.
         Some(Area::Runtime)
-    } else if path.starts_with("crates/minibox-cni/") {
-        // CNI network provider used by the runtime adapters.
-        Some(Area::Runtime)
     } else if path.starts_with("crates/macbox/") {
         Some(Area::Macbox)
     } else if path.starts_with("crates/winbox/") {
@@ -243,8 +240,8 @@ mod tests {
     /// Every workspace member must classify to some area, and the area must be
     /// one the CI gate set actually reacts to.
     ///
-    /// This is the regression test for the gate escape where six members
-    /// (`smolbox`, `ail`, `minibox-bench`, `mcp`, `minibox-cni`,
+    /// This is the regression test for the gate escape where five members
+    /// (`smolbox`, `ail`, `minibox-bench`, `mcp`,
     /// `minibox-tui`) had no branch in `classify_path`, returned `None`, and
     /// therefore produced all-false flags — so a PR touching only one of them
     /// skipped lint and unit tests and still went green.

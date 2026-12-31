@@ -1,9 +1,9 @@
 //! CNI plugin exec protocol: spawns a plugin binary per the CNI spec,
 //! passing config over stdin and reading the JSON result from stdout.
 
-use crate::config::PluginConfig;
-use crate::error::CniError;
-use crate::result::CniErrorPayload;
+use minibox_core::cni::config::PluginConfig;
+use minibox_core::cni::error::CniError;
+use minibox_core::cni::result::CniErrorPayload;
 use std::path::{Component, Path, PathBuf};
 use tokio::io::AsyncWriteExt;
 use tokio::process::Command;

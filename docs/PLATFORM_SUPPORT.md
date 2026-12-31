@@ -83,7 +83,7 @@ at compile time:
 - **Off (default):** the built-in `BridgeNetwork` adapter — veth pairs, IP allocation, and DNAT
   implemented directly in Rust, no external dependencies.
 - **On (`cargo build -p miniboxd --features cni`):** real CNI-spec plugin
-  execution via `minibox-cni`, gaining in-container DNS through the standard `dnsname` plugin.
+  execution via `minibox::adapters::cni`, gaining in-container DNS through the standard `dnsname` plugin.
   Requires:
   - The standard `containernetworking/plugins` release binaries — `bridge`, `host-local`,
     `portmap`, `dnsname` — on `MINIBOX_CNI_PATH` (colon-separated, default `/opt/cni/bin`)

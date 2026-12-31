@@ -13,10 +13,10 @@
 //! the rollout preflight are all reachable with a synthetic environment
 //! and fixture scripts in a temp directory.
 
-use minibox_cni::rollout::{
+use minibox_core::cni::rollout::{
     BRIDGE_PLUGIN_NAME, CONFLIST_FILE_NAME, ENV_MINIBOX_CNI_CONFIG_DIR, ENV_MINIBOX_CNI_PATH,
 };
-use minibox_cni::version::{
+use minibox_core::cni::version::{
     CNI_COMMAND_CHECK, CNI_COMMAND_DEL, CNI_COMMAND_VERSION, CNI_SPEC_VERSION, ENV_CNI_ARGS,
     ENV_CNI_COMMAND, ENV_CNI_CONTAINERID, ENV_CNI_IFNAME, ENV_CNI_NETNS, ENV_CNI_PATH,
     ERR_INCOMPATIBLE_CNI_VERSION, ERR_INTERNAL, ERR_INVALID_ENVIRONMENT_VARIABLES,

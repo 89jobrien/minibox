@@ -5,7 +5,7 @@
 //! rollout preflight's check that installed plugins agree — is derived
 //! from [`CNI_SPEC_VERSION`]. The version literal appears exactly once.
 
-use crate::error::CniError;
+use crate::cni::error::CniError;
 use serde::{Deserialize, Serialize};
 
 /// The CNI spec version minibox's plugins speak and accept.
@@ -33,7 +33,7 @@ pub const CNI_COMMAND_CHECK: &str = "CHECK";
 /// `CNI_COMMAND` value requesting the supported spec versions.
 pub const CNI_COMMAND_VERSION: &str = "VERSION";
 
-/// Environment variable carrying the requested [`CniCommand`](crate::plugin::CniCommand).
+/// Environment variable carrying the requested [`CniCommand`](crate::cni::plugin::CniCommand).
 pub const ENV_CNI_COMMAND: &str = "CNI_COMMAND";
 
 /// Environment variable carrying the container identifier.
@@ -108,9 +108,9 @@ pub struct VersionInfo {
 /// # Examples
 ///
 /// ```
-/// let info = minibox_cni::version_info();
-/// assert_eq!(info.cni_version, minibox_cni::CNI_SPEC_VERSION);
-/// assert!(info.supported_versions.contains(&minibox_cni::CNI_SPEC_VERSION.to_string()));
+/// let info = minibox_core::cni::version_info();
+/// assert_eq!(info.cni_version, minibox_core::cni::CNI_SPEC_VERSION);
+/// assert!(info.supported_versions.contains(&minibox_core::cni::CNI_SPEC_VERSION.to_string()));
 /// ```
 #[must_use]
 pub fn version_info() -> VersionInfo {

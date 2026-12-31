@@ -33,7 +33,7 @@ const AGENT_DIRS: &[&str] = &[".claude/", ".codex/", ".agents/", ".cursor/"];
 /// `cargo check --workspace` only builds default features, so a declared feature
 /// can rot indefinitely without anything noticing. That is how all three of
 /// `miniboxd`'s non-default paths went stale at once: `cni` constructed
-/// `minibox_cni::CniNetworkProvider` without `miniboxd` declaring the dependency,
+/// `CniNetworkProvider` without `miniboxd` declaring the dependency,
 /// and `tailnet` referenced the external `tailbox` crate, which is not a
 /// workspace member, from a function that could not compile with the feature on.
 ///

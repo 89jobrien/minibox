@@ -19,7 +19,6 @@ sources:
   - crates/mcp
   - crates/minibox-testsuite
   - crates/minibox-bench
-  - crates/minibox-cni
   - crates/minibox-tui
   - crates/ail
   - crates/minibox-decision
@@ -64,6 +63,8 @@ generated: 2026-09-16
 > Re-checked 2026-12-29 for #630 review: Daemon state and trace writes no longer block async workers (`spawn_blocking`); no user-facing change.
 >
 > Re-checked 2026-12-29 for the image round-trip e2e suites: new `minibox` integration tests (`axum` added as a dev-dependency only) plus two adapter fixes, push now uploads the config blob and commit keeps layer mtimes on read-only files. Pushes now complete against registries that validate the manifest's config blob; no other user-facing change.
+
+> Re-checked 2026-12-30 for the minibox-cni fold-in: CNI code moved into `minibox-core` and `minibox` (`adapters::cni`); no runtime, crate-tier, or support changes.
 
 A container runtime written in Rust. Daemon/CLI split, OCI image pulling, Linux namespace
 isolation, cgroups v2 resource limits, and overlay filesystem support. Hexagonal architecture
@@ -149,7 +150,7 @@ sudo ./target/release/mbx rm <id>
 
 ## Architecture
 
-18 crates plus `xtask` (19 workspace members), Rust 2024 edition:
+17 crates plus `xtask` (18 workspace members), Rust 2024 edition:
 
 ```text
 minibox-macros          declarative macros (as_any!, adapt!)
@@ -169,7 +170,6 @@ minibox-crux-plugin     crux agent bridge over JSON-RPC stdio
 minibox-mcp             MCP stdio server for agent-controlled minibox tools
 minibox-testsuite       conformance test harness for adapter trait contracts
 minibox-bench           benchmark crate
-minibox-cni             feature-gated CNI execution for native bridge networking
 minibox-tui             read-only terminal dashboard, used by feature-gated `mbx tui`
 minibox-signpost        macOS os_signpost intervals for `cargo xtask profile native`
 minibox-decision        typed-question decision models; standalone, not wired into runtime

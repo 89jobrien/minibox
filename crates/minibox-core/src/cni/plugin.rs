@@ -8,9 +8,9 @@
 //! logic can be exercised in-memory, with no root, no network namespace,
 //! and no CNI plugin on disk.
 
-use crate::error::CniError;
-use crate::result::CniResult;
-use crate::version::{
+use crate::cni::error::CniError;
+use crate::cni::result::CniResult;
+use crate::cni::version::{
     self, CNI_COMMAND_ADD, CNI_COMMAND_CHECK, CNI_COMMAND_DEL, CNI_COMMAND_VERSION,
     CONFIG_KEY_CNI_VERSION, CONFIG_KEY_NAME, ENV_CNI_ARGS, ENV_CNI_COMMAND, ENV_CNI_CONTAINERID,
     ENV_CNI_IFNAME, ENV_CNI_NETNS, ENV_CNI_PATH, ERR_DECODING_FAILURE,
@@ -80,7 +80,7 @@ pub fn command_from_str(raw: &str) -> Result<CniCommand, CniError> {
 
 /// Port supplying the process environment an invocation is decoded from.
 ///
-/// Implemented by [`crate::adapters::env::ProcessEnvironment`] in
+/// Implemented by `ProcessEnvironment` in
 /// production and by an in-memory map in tests.
 pub trait PluginEnvironment {
     /// Return the value of `key`, or `None` when it is unset or empty.
@@ -115,7 +115,7 @@ impl AttachmentRequest {
             cni_version: version::CNI_SPEC_VERSION.to_string(),
             interfaces: Vec::new(),
             ips: Vec::new(),
-            dns: crate::result::CniDns::default(),
+            dns: crate::cni::result::CniDns::default(),
         }
     }
 }
@@ -330,14 +330,14 @@ pub fn dispatch(
 /// plugin reported straight through, which is what a runtime chaining
 /// minibox plugins expects to see.
 #[must_use]
-pub fn error_payload(error: &CniError) -> crate::result::CniErrorPayload {
+pub fn error_payload(error: &CniError) -> crate::cni::result::CniErrorPayload {
     match error {
         // A downstream plugin's own code and message are more specific than
         // anything this crate could synthesise, so they pass straight
         // through — that is what a runtime chaining minibox plugins expects.
         CniError::PluginError {
             code, msg, details, ..
-        } => crate::result::CniErrorPayload {
+        } => crate::cni::result::CniErrorPayload {
             code: code.unwrap_or(ERR_INTERNAL),
             msg: msg.clone(),
             details: details.clone(),
@@ -359,8 +359,8 @@ pub fn error_payload(error: &CniError) -> crate::result::CniErrorPayload {
     }
 }
 
-fn payload(code: u32, error: &CniError) -> crate::result::CniErrorPayload {
-    crate::result::CniErrorPayload {
+fn payload(code: u32, error: &CniError) -> crate::cni::result::CniErrorPayload {
+    crate::cni::result::CniErrorPayload {
         code,
         msg: error.to_string(),
         details: None,
@@ -447,13 +447,13 @@ mod tests {
             }
             Ok(CniResult {
                 cni_version: version::CNI_SPEC_VERSION.to_string(),
-                interfaces: vec![crate::result::CniInterface {
+                interfaces: vec![crate::cni::result::CniInterface {
                     name: request.ifname.clone(),
                     mac: None,
                     sandbox: Some(request.netns.clone()),
                 }],
                 ips: Vec::new(),
-                dns: crate::result::CniDns::default(),
+                dns: crate::cni::result::CniDns::default(),
             })
         }
 
