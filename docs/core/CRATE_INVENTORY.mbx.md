@@ -65,6 +65,8 @@ generated: 2026-09-16
 
 > Re-checked 2026-12-30 for the minibox-cni fold-in: the `minibox-cni` crate was folded into `minibox-core` (`cni` module) and `minibox` (`adapters::cni`, plus the `minibox-cni-bridge` and `minibox-cni-verify` binaries). The workspace member list shrinks by one; no tier or support changes.
 
+> Re-checked 2026-12-31 for #635: the push config-blob regression test now commits its image under the full registry ref; test-only change in `crates/minibox`, no runtime, crate, or tier changes.
+
 ## Summary
 
 | Crate               | Type       | LOC    | Source files | Test files              | Features                  |

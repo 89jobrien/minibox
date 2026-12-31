@@ -88,6 +88,8 @@ generated: 2026-09-16
 
 > Re-checked 2026-12-30 for the minibox-cni fold-in: CNI code moved into `minibox-core` and `minibox` (`adapters::cni`); no runtime, crate-tier, or support changes.
 
+> Re-checked 2026-12-31 for #635: the push config-blob regression test now commits its image under the full registry ref; test-only change in `crates/minibox`, no runtime, crate, or tier changes.
+
 ## Test Counts
 
 | Location                                  | Tests (est.) |
